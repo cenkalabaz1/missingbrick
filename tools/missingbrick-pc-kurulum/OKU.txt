@@ -4,8 +4,8 @@ Bir kez: anahtar-uret.ps1. Özel anahtar yalnız o Windows hesabında açılır 
 aynı dosya sunucu deposuna da konur. Hesap silinirse yeni anahtar üretilir ve yeni setup'lar bir kez elle kurulur.
 
 Yayın (yayın sahibinin bilgisayarı):
-  1. v1.0.2 biçiminde etiket konunca GitHub Actions taslak yayın açar: MissingBrick-Kur ve SHA256SUMS.txt. İkisini aynı klasöre indir.
-  2. imzala.ps1 -Setup <MissingBrick-Kur-1.0.2.exe> -Notlar <surum-notlari\1.0.2.md>     çıkan: MissingBrick-PC-1.0.2.tar, SHA256SUMS.txt yenilenir
+  1. v1.0.3 biçiminde etiket konunca GitHub Actions taslak yayın açar: MissingBrick-Kur ve SHA256SUMS.txt. İkisini aynı klasöre indir.
+  2. imzala.ps1 -Setup <MissingBrick-Kur-1.0.3.exe> -Notlar <surum-notlari\1.0.3.md>     çıkan: MissingBrick-PC-1.0.3.tar, SHA256SUMS.txt yenilenir
      Notlar: dosyada "- " ile başlayan satırlar programda "Yenilikler" olarak görünür.
   3. .tar dosyasını ve yeni SHA256SUMS.txt'yi taslağa koy, yayımla. Setup'ın kendisi değişmez.
   4. Yönetici .tar dosyasını sunucuya yükler. Programda "Yeni sürüm hazır" çıkar; kurulmazsa eski sürüm açılır ve nedeni yazar.

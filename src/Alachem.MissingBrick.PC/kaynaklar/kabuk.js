@@ -59,19 +59,45 @@
 
   // ---------------------------------------------------------------- bağlantı noktası ve katalog tarihi
   async function json(yol) { const r = await fetch(yol); if (!r.ok) throw Error(r.status); return r.json(); }
+  // Durum penceresi: ışığın altında açılır, dört uygulamada aynı. veri() satırları, notları ve düğmeleri verir; ciz() açık pencereyi tazeler.
+  const durumPen = { d: null, veri: null,
+    ac(isik, veri) {
+      this.d?.close(); const yap = (ad, sinif, ...ic) => { const n = document.createElement(ad); if (sinif) n.className = sinif; n.append(...ic); return n; };
+      const d = this.d = yap('dialog', 'durum-pen'), kapat = yap('button', 'durum-kapat'), k = isik.getBoundingClientRect(); this.veri = veri; this.yap = yap;
+      kapat.type = 'button'; kapat.setAttribute('aria-label', 'Kapat'); kapat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; kapat.onclick = () => d.close();
+      d.setAttribute('aria-label', 'Durum'); d.append(yap('div', 'durum-bas', yap('h2', '', 'Durum'), kapat), this.ic = yap('div'), this.alt = yap('div', 'durum-dugme'));
+      d.style.setProperty('--x', Math.max(12, Math.min(k.left, innerWidth - 356)) + 'px'); d.style.setProperty('--y', k.bottom + 8 + 'px');
+      d.addEventListener('close', () => { d.remove(); if (this.d === d) this.d = null; }); d.addEventListener('click', e => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
+      for (const [yazi, is, ana] of veri().dugme) { const b = yap('button', ana ? 'primary' : '', yazi); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await is(d); } finally { b.disabled = false; this.ciz(); } }; this.alt.append(b); }
+      document.body.append(d); this.ciz(); d.showModal();
+    },
+    ciz() {
+      if (!this.d) return; const { yap } = this, v = this.veri(), dl = yap('dl');
+      for (const [ad, deger] of v.satir) dl.append(yap('dt', '', ad), yap('dd', '', deger));
+      this.ic.replaceChildren(dl, ...v.not.filter(Boolean).map(y => yap('p', '', y)));
+    } };
+  let katalogYazi = 'Bakılıyor…', sonBag = null, pcSon = null;
+  function isikYaz(d, yazi) { const s = $('#durumSunucu'); s.dataset.d = d; s.classList.toggle('kotu', d === 'kirmizi'); s.title = yazi; if (s.lastChild.textContent !== yazi) s.lastChild.textContent = yazi; durumPen.ciz(); }
+  $('#durumSunucu').addEventListener('click', ev => durumPen.ac(ev.currentTarget, () => {
+    const d = $('#durumSunucu').dataset.d, yok = d === 'kirmizi';
+    return { satir: [['Sunucu', yok ? 'Ulaşılamıyor' : d === 'yesil' ? 'Bağlı' : 'Bağlanıyor'], ['Adres', $('#baglantiAdres').textContent], ['Katalog', katalogYazi], ['Son bağlantı', sonBag ? sonBag.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'Henüz yok']],
+      not: yok ? [$('#durumSunucu').title, 'Bağlantı gelince ışık kendiliğinden yeşile döner.'] : [],
+      dugme: [...(pcSon ? [['Sunucu adresini değiştir', window.MB_PC.adresSor]] : []), ['Yeniden dene', durumYenile, true]] };
+  }));
   window.durumYenile = durumYenile;
   async function durumYenile() {
     const s = $('#durumSunucu'), dondu = s.classList.contains('kotu');
     try {
       const k = await json('/api/catalog/status');
-      s.classList.remove('kotu'); s.title = s.lastChild.textContent = 'Sunucu bağlı';
+      sonBag = new Date();
       if (dondu) surumYaz();   // sunucu güncellenip geri gelmiş olabilir
       const t = k.last_updated ? new Date(k.last_updated).toLocaleDateString('tr-TR') : null;
       $('#durumKatalog').textContent = k.state === 'updating' ? `Katalog güncelleniyor %${k.progress}` : t ? `Katalog ${t}` : 'Katalog yok';
       $('#durumKatalog').classList.toggle('uyari', !t || !!k.needs_update);
+      katalogYazi = k.state === 'updating' ? `Güncelleniyor, %${k.progress}` : t || 'Yok'; isikYaz('yesil', 'Sunucu bağlı');
       return k;
     } catch {
-      s.classList.add('kotu'); const d = await window.MB_PC.durum(); s.title = s.lastChild.textContent = d && !d.bagli ? d.ileti : 'Sunucuya ulaşılamıyor';
+      const d = await window.MB_PC.durum(); katalogYazi = 'Bakılamadı'; isikYaz('kirmizi', d && !d.bagli ? d.ileti : 'Sunucuya ulaşılamıyor');
       return null;
     }
   }
@@ -86,7 +112,7 @@
   $('#guncellemeRay').addEventListener('click', () => window.MB_PC.guncellemeAc());
   function surumYaz() { json('/api/hesap/durum').then(async d => {
     $('#baglantiSurum').textContent = d.surum;
-    const pc = await window.MB_PC.durum(); $('#adresOpen').hidden = !pc; $('#adresOpen').onclick = window.MB_PC.adresSor; if (pc?.hedef) $('#baglantiAdres').textContent = String(pc.hedef).replace(/^https?:\/\//, '');
+    const pc = pcSon = await window.MB_PC.durum(); $('#adresOpen').hidden = !pc; $('#adresOpen').onclick = window.MB_PC.adresSor; if (pc?.hedef) $('#baglantiAdres').textContent = String(pc.hedef).replace(/^https?:\/\//, '');
     $('#durumSurum').textContent = pc?.surum || d.surum;
     $('#hakkindaSurum').textContent = `MissingBrick Studio ${pc ? `${pc.surum} · sunucu ${d.surum}` : d.surum} · yasal metin sürümü ${window.ALACHEM_YASAL?.surum || '—'} · © ${new Date().getFullYear()} ALACHEM`;
   }).catch(() => { }); }
