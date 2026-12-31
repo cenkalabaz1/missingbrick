@@ -1,0 +1,13 @@
+/* Ayarlar'daki "Sunucu" kartı; bricklab.css ile aynı ölçüler. Renkler studio.css değişkenlerinden. */
+.sn-kart button, .sn-kart summary, .sn-dialog button, .sn-dialog input { min-height: 44px; }
+.sn-kart summary { justify-content: flex-start; }
+.sn-kart p { margin: 0; overflow-wrap: anywhere; }
+.sn-kart .sn-is:empty { display: none; }
+.sn-kart .sn-not { margin-top: 8px; max-height: 30dvh; overflow: auto; white-space: pre-wrap; color: var(--muted); font-size: 12.5px; }
+.sn-dialog { width: min(440px, calc(100vw - 24px)); }
+.sn-dialog h2 { margin: 0 52px 14px 0; font-size: 18px; }
+.sn-dialog .close { width: 44px; top: 10px; right: 10px; }
+.sn-alan { display: grid; gap: 4px; margin-top: 12px; color: var(--text-2); }
+.sn-alan input { width: 100%; font-size: 16px; }
+.sn-dialog .sn-hata { margin: 8px 0 0; color: var(--red); }
+.sn-dialog .sn-hata:empty { margin: 0; }

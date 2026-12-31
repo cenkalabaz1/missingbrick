@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+yayin/
+cikti/
+*.pem
+!tools/missingbrick-pc-kurulum/pc-acik.pem
+*.env
+*.pfx
+*.dpapi
+pairing.key

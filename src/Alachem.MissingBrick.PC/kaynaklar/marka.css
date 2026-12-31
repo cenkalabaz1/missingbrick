@@ -1,0 +1,49 @@
+/* MissingBrick Studio markası: giriş ve hesap sayfalarında ortak alachem.css + kisisel.css'in üstüne yüklenir.
+   Ortak dosyalar değişmez; yalnız değişkenler ve birkaç yüzey bu uygulama için yeniden boyanır (studio.css renkleri). */
+:root:not(#_), :root[data-theme]:not(#_) {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f8, #101217); --surface: light-dark(#fff, #191c23); --surface-2: light-dark(#f7f8fa, #1e2129); --surface-3: light-dark(#eceef2, #262a34);
+  --border: light-dark(#e4e7ec, #262a33); --border-strong: light-dark(#d0d5dd, #363b47);
+  --text: light-dark(#101828, #f5f5f6); --text-2: light-dark(#344054, #d0d3da); --text-3: light-dark(#596275, #a3a8b4); --text-4: light-dark(#667085, #8b92a0);
+  --brand: light-dark(#755600, #ffcf1f); --brand-hover: light-dark(#5c4300, #ffd94d); --brand-50: rgba(255, 207, 31, .12); --brand-100: rgba(255, 207, 31, .22); --brand-ink: light-dark(#755600, #ffd75e);
+  --brand-solid: #ffcf1f; --brand-solid-hover: #ffd94d; --brand-line: rgba(255, 207, 31, .45);
+  --ring: 0 0 0 4px rgba(255, 207, 31, .3);
+  --sh-xs: none; --sh-sm: 0 1px 2px rgba(0, 0, 0, .2); --sh-lg: 0 12px 24px rgba(0, 0, 0, .3); --sh-xl: 0 24px 48px rgba(0, 0, 0, .4);
+}
+:root[data-theme="light"]:not(#_) { color-scheme: light; }
+:root[data-theme="dark"]:not(#_) { color-scheme: dark; }
+body { background: var(--bg); }
+h1, h2, .ac-brand b, .eyebrow { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+button.primary, .btn.primary, button.primary:hover, .btn.primary:hover { color: #191300; }
+.ac-auth { background: transparent; }
+.ac-auth-art { color: var(--text); background: var(--surface); border-right: 1px solid var(--border); }
+.ac-auth-art .ac-brand small, .ac-auth-art footer { color: var(--text-3); }
+.ac-auth-art p { color: var(--text-2); }
+.ac-auth-art h1 { text-transform: none; }
+.ks-dot { background: #ffcf1f; }
+.ac-auth-form { background: transparent; }
+.ac-auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; }
+.ac-top { background: var(--bg); border-bottom: 1px solid var(--border); }
+.panel { border-radius: 14px; }
+.ks-yasal-bag a { color: var(--brand); }
+/* telefon: çerçeve yerine yüzey, dokunma alanı en az 44 px (gorunum.css ile aynı dil) */
+@media (max-width: 760px) {
+  .ac-top, .panel, .ac-auth-card { border: 0; }
+  .actions { flex-direction: column; } .actions > :is(button, .btn) { justify-content: center; width: 100%; min-height: 48px; border-color: transparent; border-radius: 12px; }
+  .actions > :is(button, .btn):not(.primary) { background: var(--surface-3); }
+  input:not([type="checkbox"]), select, textarea { border-color: transparent; background: var(--surface-3); font-size: 16px; } .ks-hatirla { min-height: 44px; align-items: center; } .ks-x { min-width: 44px; min-height: 44px; }
+  .ac-crumb a { display: inline-flex; align-items: center; min-height: 44px; } .ac-auth-card :is(button.primary, .ac-tabs button) { min-height: 44px; }
+}
+/* ekrana sığan düzen (gorunum.css ile aynı karar): sayfa kaymaz, yazı en az 13 px */
+body :is(small, .small, .ks-onay, .ks-yasal-bag, .ac-auth-copy) { font-size: 13px; } .ks-tema select { min-height: 36px; } .ac-avatar { font-size: 13px; } .ks-hesap > summary { min-width: 36px; min-height: 36px; align-items: center; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .ac-content { padding: 10px 12px 12px; } .ac-page-head { margin-bottom: 12px; } .panel { margin-bottom: 12px; } .panel .body, .panel > .body, .sheet { padding: 14px; } .panel h2 { margin: 0 0 6px; } .panel p { margin: 0; }
+  .actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px !important; } .actions > :is(button, .btn) { min-height: 44px; padding-inline: 6px; text-align: center; white-space: normal; } .panel .actions > .primary, .actions > :last-child:nth-child(odd) { grid-column: 1 / -1; } .panel .actions:has(> .primary) > :last-child:nth-child(odd) { grid-column: auto; }
+  .modal { padding: 10px 10px; } .sheet h2 { margin-bottom: 8px; } .sheet label { gap: 3px; margin-bottom: 8px; } .sheet textarea { height: 56px; min-height: 0; } .ks-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; } .sheet input:not([type="checkbox"]) { min-width: 0; width: 100%; min-height: 44px; }
+  .ks-hesap-menu > button, .ks-tema select, .ks-hesap > summary { min-width: 44px; min-height: 44px; }
+}
+.eyebrow, .ac-auth-art footer, .panel th, .ks-tablo :is(th, td, .tag) { font-size: 13px; } .ac-tabs button { height: 36px; } .ac-auth-card input:not([type="checkbox"]) { min-height: 44px; }
+.ac-auth-form { padding: 12px 24px; } .ac-auth-card { padding: 20px 24px; } .ac-auth-card > .lead { margin-bottom: 12px !important; } .ac-auth-card .ac-tabs { margin-bottom: 12px; } .ac-auth-card label { margin-bottom: 9px; } .ac-auth-card :is(.ks-yasal-bag, form p) { margin: 8px 0 0; }
+@media (max-width: 760px) { .ac-auth-form { padding: 10px; } .ac-auth-card { padding: 18px 16px; } .ks-auth-logo img { width: 56px; height: 56px; } }
+@media (max-height: 820px) { .ac-auth-card .lead { display: none; } .ks-auth-host .ac-tabs { margin-bottom: 10px; } }
+.giris-surum { margin: 2px 0 0; font-size: 13px; opacity: .7; text-align: center; }

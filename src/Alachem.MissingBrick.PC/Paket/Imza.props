@@ -1,0 +1,8 @@
+<Project>
+  <!-- PC programı imzanın açık anahtarını buradan alır: tools\missingbrick-pc-kurulum\pc-acik.pem. Dosya yoksa boş kalır: paket kabul edilmez, güncelleme kapalıdır. -->
+  <PropertyGroup>
+    <AcikAnahtarYeri Condition="'$(AcikAnahtarYeri)' == ''">$(MSBuildThisFileDirectory)..\..\..\tools\missingbrick-pc-kurulum\pc-acik.pem</AcikAnahtarYeri>
+    <AcikAnahtar Condition="Exists('$(AcikAnahtarYeri)')">$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(AcikAnahtarYeri)')), '-----[A-Z ]+-----|\s', ''))</AcikAnahtar>
+  </PropertyGroup>
+  <ItemGroup><AssemblyMetadata Include="AcikAnahtar" Value="$(AcikAnahtar)" /></ItemGroup>
+</Project>

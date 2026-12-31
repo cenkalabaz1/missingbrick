@@ -1,0 +1,4 @@
+<Project>
+  <!-- Sürüm ve ortak ayarlar PC programıyla aynı yerden okunur; üst klasördeki ayarlar okunmaz. -->
+  <Import Project="..\..\src\Alachem.MissingBrick.PC\Directory.Build.props" />
+</Project>

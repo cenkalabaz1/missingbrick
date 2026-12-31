@@ -1,0 +1,43 @@
+/* Alp (Kamera ve tarama). Renkler yalnız studio.css değişkenlerinden. */
+
+.candidate { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; margin-top: 8px; text-align: left; white-space: normal; }
+/* ---------------------------------------------------------------- tarama sonucu: talimattaki parça ile katalog adayları yan yana */
+.tarama-tur { display: flex; align-items: center; gap: 10px; padding: 8px 12px 0; color: var(--muted); font-size: 12.5px; }
+.tarama-tur select { min-height: 34px; }
+.kiyas { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: start; margin-top: 10px; }
+.kiyas-parca { position: sticky; top: 0; margin: 0; text-align: center; color: var(--muted); font-size: 12.5px; }
+.kiyas-parca img { display: block; width: 100%; height: 170px; padding: 10px; object-fit: contain; background: #fff; border-radius: var(--r); margin-bottom: 6px; }
+.kiyas .candidate { margin: 0 0 8px; padding: 10px; background: var(--panel-2); border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.kiyas .candidate[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: var(--soft); }
+.kiyas .candidate > img { flex: none; width: 92px; height: 92px; padding: 4px; }
+.kiyas .candidate > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.kiyas .candidate select { min-height: 36px; margin-top: 4px; width: 100%; }
+.kiyas .candidate strong { overflow-wrap: anywhere; }
+.kiyas-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kiyas-ust b { font-family: var(--display); font-size: 17px; }
+.kiyas-rozet { padding: 1px 8px; border-radius: 9px; background: var(--accent); color: var(--ink); font-size: 11.5px; font-weight: 600; }
+.kiyas-oran { display: grid; grid-template-columns: 38px 1fr 40px; align-items: center; gap: 8px; }
+.kiyas-var { color: var(--green); }
+@media (max-width: 640px) {
+  .dialog { padding: 18px 14px; }
+  .kiyas { grid-template-columns: 1fr; gap: 10px; }
+  .kiyas-parca { z-index: 1; display: flex; align-items: center; gap: 12px; padding: 6px 0; background: var(--panel); }
+  .kiyas-parca img { width: 96px; height: 80px; margin: 0; }
+  .modal .setup-actions { position: sticky; bottom: -18px; padding: 10px 0; background: var(--panel); }
+  .modal .setup-actions button { flex: 1; min-height: 44px; }
+}
+
+.tarama-tur { flex-wrap: wrap; }
+.tarama-tur button { min-height: 44px; }
+.tarama-tur [hidden], .son-bulunan[hidden] { display: none; }
+.son-bulunan { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 10px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.son-bulunan img { flex: none; width: 56px; height: 56px; padding: 3px; object-fit: contain; border-radius: var(--r); background: #fff; }
+.son-bilgi { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.son-bulunan button { flex: none; min-height: 44px; min-width: 44px; }
+.son-bulunan button:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
+.tarama-cubuk { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(var(--cubuk) + 8px); width: min(100vw - 20px, 46rem); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--r-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.tarama-cubuk[hidden] { display: none; }
+.tarama-cubuk > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.tarama-cubuk button { min-height: 44px; min-width: 44px; }
+
+.boyut-etiket { display: inline-block; padding: 1px 7px; border-radius: var(--r); background: var(--soft); color: var(--text); }

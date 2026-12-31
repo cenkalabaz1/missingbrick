@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MissingBrick'in PC programı: arayüz bu exe'nin içinde, veri yalnız sunucuda. SQL, veritabanı sürücüsü, sunucu kodu ve görüntü tanıma içermez.
+       Aynı exe setup'tır: adı Alachem.MissingBrick.PC.exe değilse (MissingBrick-Kur-....exe) kurulum açılır. Paket: tools\missingbrick-pc-kurulum\paket.ps1 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Alachem.MissingBrick.PC</AssemblyName>
+    <RootNamespace>MissingBrick.PC</RootNamespace>
+    <AssemblyTitle>MissingBrick</AssemblyTitle>
+    <Copyright>© 2026 ALACHEM</Copyright>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>kaynaklar\missingbrick.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <!-- Setup'ın dolu geldiği adres; paket.ps1 -Hedef ile verilir, depoya yazılmaz. Boşsa ilk açılışta sorulur -->
+    <Hedef></Hedef>
+    <!-- Deneme paketi: paket.ps1 -DenemeSurum -->
+    <Version Condition="'$(DenemeSurum)' != ''">$(DenemeSurum)</Version>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <!-- Sıkıştırılmaz: exe'nin içi açıkça görülsün -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- Paket\ (adres, sürüm sırası, imza, içerik kuralı) sunucudakiyle birebir aynıdır -->
+    <EmbeddedResource Include="kaynaklar\**" LogicalName="arayuz/%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="LISANSLAR.md" LogicalName="LISANSLAR.md" WithCulture="false" />
+    <AssemblyMetadata Include="Hedef" Value="$(Hedef)" />
+    <!-- Yükleyici DLL'i setup, exe'nin yanına kurar (Kurulum.cs) -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" GeneratePathProperty="true" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="WebView2Loader.dll" WithCulture="false" />
+    <InternalsVisibleTo Include="Alachem.MissingBrick.PC.Testler" />
+  </ItemGroup>
+  <Import Project="Paket\Imza.props" />
+  <!-- IIS modülü kullanılmıyor, WebView2Loader.dll exe'nin içinde: setup tek dosya kalsın -->
+  <Target Name="IisModuluAt" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup><ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'aspnetcorev2_inprocess.dll' or '%(Filename)%(Extension)' == 'WebView2Loader.dll' or '%(Extension)' == '.xml'" /></ItemGroup>
+  </Target>
+  <Target Name="WpfAt" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup><Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" /></ItemGroup>
+  </Target>
+  <!-- PC paketine sunucu, SQL, veritabanı sürücüsü, OpenCV ya da sır dosyası giremez: girecekse derleme durur -->
+  <Target Name="YasakDosyaDenetle" BeforeTargets="CoreCompile" DependsOnTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_Paketlenen Include="@(EmbeddedResource);@(ReferenceCopyLocalPaths);@(Content);@(None->HasMetadata('CopyToOutputDirectory'))" />
+      <_Yasak Include="@(_Paketlenen)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '(?i)\.(sql|env|dump|age|dpapi|pfx|key)$|^Npgsql|^OpenCv|^Alachem\.MissingBrick\.(dll|exe)$'))" />
+    </ItemGroup>
+    <Error Condition="'@(_Yasak)' != ''" Text="PC paketine girmemesi gereken dosya: @(_Yasak)" />
+  </Target>
+</Project>

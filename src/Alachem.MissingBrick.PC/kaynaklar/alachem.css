@@ -1,0 +1,239 @@
+/* ALACHEM tasarım dili v1 (05.12.2026) — ana kopya: Sunucu\kaynak\tasarim\alachem.css
+   Uygulamalar bu dosyanın kopyasını kendi kaynak klasöründe "alachem.css" adıyla kullanır; değişiklik önce burada yapılır.
+   İlke: sakin nötr yüzeyler, tek vurgu rengi (ALACHEM zümrüt), 8 px ızgara, ince çizgiler, net hiyerarşi. */
+
+:root {
+  --font: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --bg: #f5f6f8; --surface: #ffffff; --surface-2: #f9fafb; --surface-3: #f2f4f7;
+  --border: #e4e7ec; --border-strong: #d0d5dd;
+  --text: #101828; --text-2: #344054; --text-3: #667085; --text-4: #7c8595;
+  --brand: #0e7c5a; --brand-hover: #0a6a4c; --brand-50: #ecf8f3; --brand-100: #d1efe2; --brand-ink: #075e44; --brand-solid: #0e7c5a; --brand-solid-hover: #0a6a4c;
+  --ring: 0 0 0 4px rgba(14, 124, 90, .16);
+  --ok: #067647; --ok-bg: #ecfdf3; --ok-line: #abefc6;
+  --warn: #b54708; --warn-bg: #fffaeb; --warn-line: #fedf89;
+  --orange: #c4320a; --orange-bg: #fff4ed; --orange-line: #f9dbaf;
+  --bad: #b42318; --bad-bg: #fef3f2; --bad-line: #fecdca;
+  --info: #175cd3; --info-bg: #eff8ff; --info-line: #b2ddff;
+  --violet: #5925dc; --violet-bg: #f4f3ff; --violet-line: #d9d6fe;
+  --r-sm: 6px; --r: 8px; --r-lg: 12px; --r-xl: 16px;
+  --sh-xs: 0 1px 2px rgba(16, 24, 40, .05);
+  --sh-sm: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04);
+  --sh-lg: 0 12px 16px -4px rgba(16, 24, 40, .08), 0 4px 6px -2px rgba(16, 24, 40, .03);
+  --sh-xl: 0 24px 48px -12px rgba(16, 24, 40, .18);
+  --side-w: 256px; --top-h: 60px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c111d; --surface: #161b26; --surface-2: #1b2130; --surface-3: #222a3a;
+    --border: #283040; --border-strong: #344054;
+    --text: #f5f5f6; --text-2: #cecfd2; --text-3: #94969c; --text-4: #6c727f;
+    --brand: #2bb383; --brand-hover: #3cc794; --brand-50: #0f2a21; --brand-100: #14392c; --brand-ink: #6ee0b2; --brand-solid: #127a56; --brand-solid-hover: #0f6a4a;
+    --ring: 0 0 0 4px rgba(43, 179, 131, .22);
+    --ok: #47cd89; --ok-bg: #0d2a1c; --ok-line: #135a38;
+    --warn: #fdb022; --warn-bg: #2c1d06; --warn-line: #6a4108;
+    --orange: #f38744; --orange-bg: #2e1607; --orange-line: #772917;
+    --bad: #f97066; --bad-bg: #2d0f0c; --bad-line: #7a271a;
+    --info: #53b1fd; --info-bg: #0b2240; --info-line: #194185;
+    --violet: #9b8afb; --violet-bg: #1e1747; --violet-line: #4a1fb8;
+    --sh-xs: none; --sh-sm: 0 1px 2px rgba(0, 0, 0, .4); --sh-lg: 0 12px 24px rgba(0, 0, 0, .45); --sh-xl: 0 24px 48px rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+}
+
+/* ---------------------------------------------------------------- temel */
+*, *::before, *::after { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; font: 14px/1.5 var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 0 }
+.hidden { display: none !important }
+a { color: var(--brand); text-decoration: none } a:hover { text-decoration: underline }
+h1, h2, h3, h4 { color: var(--text); letter-spacing: -.01em }
+::selection { background: var(--brand-100) }
+:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--r-sm) }
+.ic { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px }
+.ic-sm { width: 16px; height: 16px; vertical-align: -3px }
+.small, small { font-size: 12.5px; color: var(--text-3) }
+.mono { font-family: var(--mono) }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+
+/* ---------------------------------------------------------------- düğme ve alanlar */
+button, .btn {
+  font: 600 13.5px/1 var(--font); display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 36px; padding: 0 14px; border-radius: var(--r); border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text-2); cursor: pointer; text-decoration: none; white-space: nowrap;
+  box-shadow: var(--sh-xs); transition: background .12s, border-color .12s, color .12s, box-shadow .12s
+}
+button:hover, .btn:hover { background: var(--surface-2); color: var(--text); text-decoration: none }
+button.primary, .btn.primary { background: var(--brand-solid); border-color: var(--brand-solid); color: #fff }
+button.primary:hover, .btn.primary:hover { background: var(--brand-solid-hover); border-color: var(--brand-solid-hover); color: #fff }
+button.danger, .btn.danger { color: var(--bad); border-color: var(--bad-line) }
+button.danger:hover { background: var(--bad-bg) }
+button.ghost, .btn.ghost { border-color: transparent; box-shadow: none; background: none; color: var(--text-3) }
+button.ghost:hover { background: var(--surface-3); color: var(--text) }
+button.sm, .btn.sm { height: 30px; padding: 0 10px; font-size: 12.5px }
+button.icon, .btn.icon { width: 36px; padding: 0 }
+button:disabled { opacity: .5; cursor: not-allowed }
+input, select, textarea {
+  font: 14px/1.4 var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--r); padding: 8px 12px; min-height: 38px; width: 100%; box-shadow: var(--sh-xs); transition: border-color .12s, box-shadow .12s
+}
+input::placeholder, textarea::placeholder { color: var(--text-4) }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: var(--ring) }
+input[type=checkbox], input[type=radio] { width: 16px; height: 16px; min-height: 0; padding: 0; box-shadow: none; accent-color: var(--brand) }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 14px }
+
+/* ---------------------------------------------------------------- kabuk: yan menü + üst çubuk */
+.ac-shell { display: grid; grid-template-columns: var(--side-w) 1fr; min-height: 100vh }
+.ac-side {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: var(--surface);
+  border-right: 1px solid var(--border); padding: 20px 14px 14px; overflow-y: auto
+}
+.ac-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px }
+.ac-mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none;
+  background: linear-gradient(135deg, #12a374 0%, #0e7c5a 55%, #0a5e45 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15), var(--sh-sm) }
+.ac-mark .ic { width: 20px; height: 20px; stroke-width: 2 }
+.ac-brand b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: var(--text) }
+.ac-brand small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--text-4); text-transform: uppercase }
+.ac-nav { display: flex; flex-direction: column; gap: 2px; flex: 1 }
+.ac-nav-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-4); padding: 16px 10px 6px }
+.ac-nav-label:first-child { padding-top: 4px }
+.ac-nav button {
+  height: 38px; justify-content: flex-start; gap: 12px; padding: 0 10px; border: 0; box-shadow: none; background: none;
+  color: var(--text-2); font-weight: 500; font-size: 14px; border-radius: var(--r); position: relative; width: 100%
+}
+.ac-nav button .ic { color: var(--text-4) }
+.ac-nav button:hover { background: var(--surface-3); color: var(--text) }
+.ac-nav button:hover .ic { color: var(--text-3) }
+.ac-nav button.active { background: var(--brand-50); color: var(--brand-ink); font-weight: 600 }
+.ac-nav button.active .ic { color: var(--brand) }
+.ac-nav button.active::before { content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand) }
+.ac-count { margin-left: auto; min-width: 22px; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line) }
+.ac-user { display: flex; align-items: center; gap: 10px; padding: 12px 8px 4px; margin-top: 12px; border-top: 1px solid var(--border) }
+.ac-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 600; font-size: 13px; color: var(--brand-ink); background: var(--brand-100) }
+.ac-user-info { min-width: 0; flex: 1 } .ac-user-info b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ac-user-info small { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ac-main { min-width: 0; display: flex; flex-direction: column }
+.ac-top {
+  position: sticky; top: 0; z-index: 10; height: var(--top-h); display: flex; align-items: center; gap: 12px; padding: 0 32px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(180%) blur(10px); border-bottom: 1px solid var(--border)
+}
+.ac-crumb { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-3); flex: 1; min-width: 0 }
+.ac-crumb b { color: var(--text); font-weight: 600 } .ac-crumb .ic { width: 14px; height: 14px; color: var(--text-4) }
+.ac-top-actions { display: flex; align-items: center; gap: 8px }
+.ac-search { position: relative; width: 300px } .ac-search .ic { position: absolute; left: 11px; top: 10px; color: var(--text-4) }
+.ac-search input { padding-left: 36px; height: 38px; background: var(--surface) }
+.ac-search kbd { position: absolute; right: 8px; top: 9px; font: 600 11px var(--font); color: var(--text-4); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; background: var(--surface-2) }
+.ac-env { font-size: 12px; font-weight: 600; color: var(--text-3); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; background: var(--surface) }
+.ac-env::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px }
+.ac-menu-btn { display: none }
+.ac-content { padding: 28px 32px 48px; width: 100%; max-width: 1360px }
+.ac-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap }
+.ac-page-head h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -.02em }
+.ac-page-head p { margin: 4px 0 0; color: var(--text-3); font-size: 14px }
+
+/* ---------------------------------------------------------------- kartlar, paneller, tablolar */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-xs); margin-bottom: 20px; overflow: hidden }
+.panel > header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border) }
+.panel > header b { font-size: 15px; font-weight: 600; color: var(--text) }
+.panel > header small { margin-left: auto; text-align: right }
+.panel .body, .panel > .body { padding: 20px }
+.panel-foot { padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface-2); font-size: 12.5px; color: var(--text-3) }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-3); background: var(--surface-2); padding: 10px 16px; border-bottom: 1px solid var(--border); white-space: nowrap }
+td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text-2) }
+td b { color: var(--text); font-weight: 600 }
+tbody tr:last-child td { border-bottom: 0 }
+tbody tr:hover td { background: var(--surface-2) }
+tr.click { cursor: pointer }
+td.empty, .empty { text-align: center; color: var(--text-3); padding: 40px 16px }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 24px }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 18px 20px; box-shadow: var(--sh-xs) }
+.kpi span { display: block; font-size: 13px; font-weight: 500; color: var(--text-3) }
+.kpi b { display: block; font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin-top: 6px; color: var(--text); font-variant-numeric: tabular-nums }
+.kpi small { display: block; margin-top: 4px }
+
+/* Durum etiketleri (noktalı hap) */
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 500; white-space: nowrap;
+  background: var(--surface-3); color: var(--text-2); border: 1px solid var(--border) }
+.tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85 }
+.tag.plain::before { display: none }
+.t-ok, .t-etkin, .t-iyi { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line) }
+.t-warn, .t-bekliyor, .t-yakin { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line) }
+.t-kritik { background: var(--orange-bg); color: var(--orange); border-color: var(--orange-line) }
+.t-bad, .t-reddedildi, .t-kapali, .t-gecti, .t-karantina { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line) }
+.t-info { background: var(--info-bg); color: var(--info); border-color: var(--info-line) }
+.t-sys { background: var(--violet-bg); color: var(--violet); border-color: var(--violet-line) }
+.t-yok { background: var(--surface-3); color: var(--text-3) }
+.note { font-size: 12.5px; color: var(--text-3); padding: 12px 20px; background: var(--surface-2); border-top: 1px solid var(--border) }
+.warnbox, .errbox, .infobox { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-radius: var(--r-lg); padding: 12px 16px; margin-bottom: 16px; font-size: 13.5px; border: 1px solid }
+.warnbox { background: var(--warn-bg); border-color: var(--warn-line); color: var(--text-2) }
+.errbox { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad) }
+.infobox { background: var(--info-bg); border-color: var(--info-line); color: var(--text-2) }
+.warnbox button, .infobox button { height: 30px; font-size: 12.5px }
+
+/* ---------------------------------------------------------------- pencere, bildirim */
+.modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: 8vh 16px 32px; overflow: auto;
+  background: rgba(12, 17, 29, .5); backdrop-filter: blur(4px) }
+.sheet { background: var(--surface); border-radius: var(--r-xl); width: min(820px, 100%); padding: 24px; box-shadow: var(--sh-xl); border: 1px solid var(--border) }
+.sheet h2 { margin: 0 0 16px; font-size: 18px; font-weight: 650; display: flex; align-items: center; gap: 12px }
+.sheet .actions, .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap }
+.toast { position: fixed; right: 24px; bottom: 24px; z-index: 50; max-width: 440px; display: flex; gap: 10px; align-items: center;
+  background: var(--text); color: var(--surface); padding: 12px 16px; border-radius: var(--r-lg); font-size: 13.5px; font-weight: 500; box-shadow: var(--sh-xl) }
+.toast::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #47cd89; flex: none }
+.toast.err::before { background: #f97066 }
+/* Sağ üst hata bildirimi (bildirim.js) */
+.ab-stack { position: fixed; top: 14px; right: 14px; z-index: 1000; display: grid; gap: 8px; width: min(380px, calc(100vw - 28px)); pointer-events: none }
+.ab-toast { pointer-events: auto; display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border-radius: 10px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border-strong); border-left: 4px solid var(--bad); box-shadow: var(--sh-xl); animation: ab-gir .18s ease-out }
+.ab-uyari { border-left-color: var(--warn) } .ab-bilgi { border-left-color: var(--ok) }
+.ab-icon { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; background: var(--bad) }
+.ab-uyari .ab-icon { background: var(--warn) } .ab-bilgi .ab-icon { background: var(--ok) }
+.ab-body { display: grid; gap: 2px; flex: 1; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere }
+.ab-close { flex: none; border: 0; background: transparent; color: var(--text-3); font-size: 18px; line-height: 1; padding: 0 4px; height: auto; cursor: pointer; box-shadow: none }
+@keyframes ab-gir { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
+
+/* ---------------------------------------------------------------- giriş sayfası (iki bölmeli) */
+.ac-auth { min-height: 100vh; display: grid; grid-template-columns: minmax(380px, 1fr) minmax(440px, 1fr); background: var(--surface) }
+.ac-auth-art { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 56px; color: #e7f6ef;
+  background: radial-gradient(1200px 600px at 110% -10%, #1fb385 0%, transparent 55%), radial-gradient(900px 500px at -20% 120%, #0b5f8a 0%, transparent 50%), linear-gradient(160deg, #06261d 0%, #0a3b2d 60%, #072a2f 100%) }
+.ac-auth-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .14;
+  background-image: linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px); background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 70% 30%, #000 0%, transparent 70%) }
+.ac-auth-art > * { position: relative; z-index: 1 }
+.ac-auth-art .ac-brand { padding: 0 } .ac-auth-art .ac-brand b { color: #fff } .ac-auth-art .ac-brand small { color: #8cc9b1 }
+.ac-auth-art h1 { color: #fff; font-size: 40px; line-height: 1.12; letter-spacing: -.03em; font-weight: 650; margin: 0 0 16px; max-width: 520px }
+.ac-auth-art p { color: #b5dccb; font-size: 16px; line-height: 1.6; max-width: 480px; margin: 0 }
+.ac-auth-points { display: grid; gap: 14px; margin-top: 36px; max-width: 460px }
+.ac-auth-points div { display: flex; gap: 12px; align-items: flex-start; color: #d4eee3; font-size: 14px }
+.ac-auth-points .ic { color: #5fd6a5; margin-top: 2px }
+.ac-auth-art footer { font-size: 12.5px; color: #7fb7a1 }
+.ac-auth-form { display: flex; align-items: center; justify-content: center; padding: 48px 32px; background: var(--surface) }
+.ac-auth-card { width: 100%; max-width: 400px }
+.ac-auth-card h2 { font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin: 0 0 6px }
+.ac-auth-card > p, .ac-auth-card form > p.lead { color: var(--text-3); margin: 0 0 28px; font-size: 14.5px }
+.ac-auth-card .primary { width: 100%; height: 42px; font-size: 14.5px; margin-top: 4px }
+.eyebrow { display: block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); margin-bottom: 10px }
+.ac-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-3); border-radius: var(--r); padding: 4px; margin-bottom: 28px; border: 1px solid var(--border) }
+.ac-tabs button { height: 34px; border: 0; box-shadow: none; background: none; color: var(--text-3); font-weight: 600 }
+.ac-tabs button.on { background: var(--surface); color: var(--text); box-shadow: var(--sh-sm) }
+.ac-auth-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px }
+.ac-auth-links a { color: var(--text-3) } .ac-auth-links a:hover { color: var(--brand) }
+.ac-auth-copy { display: block; margin-top: 10px; font-size: 12px; color: var(--text-4) }
+.msg, .gate-msg { color: var(--bad); font-size: 13px; min-height: 1.2em; margin: 10px 0 0 }
+.msg.ok, .gate-msg.ok { color: var(--ok) }
+.pass { position: relative; display: block } .pass input { padding-right: 70px }
+.pass button { position: absolute; right: 4px; top: 4px; height: 30px; border: 0; box-shadow: none; background: none; color: var(--text-3); font-size: 12.5px }
+label.check { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; color: var(--text-3) } label.check input { margin-top: 2px }
+
+/* ---------------------------------------------------------------- dar ekran */
+@media (max-width: 1080px) { .ac-auth { grid-template-columns: 1fr } .ac-auth-art { display: none } .ac-search { width: 220px } }
+@media (max-width: 860px) {
+  .ac-shell { grid-template-columns: 1fr }
+  .ac-side { position: fixed; z-index: 30; left: 0; top: 0; width: min(300px, 86vw); transform: translateX(-100%); transition: transform .2s; box-shadow: var(--sh-xl) }
+  .ac-shell.menu-open .ac-side { transform: none }
+  .ac-shell.menu-open::after { content: ""; position: fixed; inset: 0; z-index: 25; background: rgba(12, 17, 29, .4) }
+  .ac-menu-btn { display: inline-flex }
+  .ac-top { padding: 0 16px } .ac-content { padding: 20px 16px 40px } .ac-search { display: none }
+  .panel { overflow-x: auto }
+}

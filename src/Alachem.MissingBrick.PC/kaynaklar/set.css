@@ -1,0 +1,63 @@
+/* Açık set tek ekrandır: solda kitapçık sayfası, sağda sayım, sayfa numaraları ve parçalar; dar pencerede ve telefonda sayfa üsttedir. Renkler yalnız studio.css değişkenlerinden. */
+.projectbar { flex: none; background: none; }
+.project-view > main.set-ekran { display: grid; flex: 1; min-height: 0; width: 100%; grid-template: minmax(0, 1fr) / minmax(0, 46fr) minmax(0, 54fr); gap: 14px; }
+.set-ekran > .viewer { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); overflow: hidden; }
+.set-ekran #stage { flex: 1 1 0; min-height: 0; margin: 0; padding: 8px; border-radius: 0; }
+.set-ekran .page-controls { display: flex; flex: none; align-items: center; justify-content: center; gap: 12px; padding: 8px; }
+.set-ekran .page-controls button { min-width: 56px; min-height: 44px; } .set-ekran .page-controls strong { min-width: 116px; text-align: center; font-variant-numeric: tabular-nums; }
+.set-ekran .tarama-tur, .set-ekran .hint { display: none; }
+.set-ekran .tara-bar { padding: 0 14px 8px; } .set-ekran #taraDurum { max-width: none; padding: 0 14px 10px; } .set-ekran #taraDurum + button:not([hidden]) { margin: 0 14px 12px; min-height: 44px; }
+.set-ekran > .inventory { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); overflow: hidden; }
+.set-ekran .inventory-body { flex: 1; min-height: 0; gap: 10px; padding: 12px 12px 14px; overflow: hidden auto; }
+.set-ekran .parts { flex: none; min-height: 0; overflow: visible; }
+.set-ozet { margin: 0; color: var(--text-2); line-height: 1.5; } .set-ozet b { color: var(--text); font-size: 17px; } .set-ozet .tamam { color: var(--green); }
+.set-ozet .ozet-yok { display: inline; min-height: 0; padding: 4px 0; border: 0; background: none; color: var(--vurgu); font: inherit; font-weight: 600; text-decoration: underline; }
+.set-ekran .liste-sekme { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.set-ekran .parts-table .sayfa-ayrac { position: static; } .set-ekran .parts-table .sayfa-ayrac, .set-ekran .parts-table .satir { scroll-margin-top: 64px; }
+.set-ekran .parts-table .satir { cursor: pointer; } .set-ekran .parts-table .satir.simdi { background: var(--soft); }
+.set-ekran .parts-table .satir[data-status="found"] { background: color-mix(in srgb, var(--green) 8%, transparent); } .set-ekran .parts-table .satir[data-status="missing"] { background: color-mix(in srgb, var(--red) 9%, transparent); }
+.emptylist { display: grid; justify-items: center; gap: 12px; } .emptylist p { margin: 0; } .emptylist button { min-height: 48px; }
+.parts-table > .devam { margin: 16px 0 4px; min-height: 52px; font-size: 15px; }
+.oteki-satir { display: flex; width: 100%; white-space: normal; align-items: center; justify-content: flex-start; gap: 10px; min-height: 60px; padding: 6px 8px; border-width: 0 0 1px 3px; border-left-color: var(--red); border-radius: 0; background: none; text-align: left; } .oteki-satir span { flex: 1; min-width: 0; } .oteki-satir img { border-radius: 6px; background: white; object-fit: contain; } .oteki-satir small { color: var(--muted); }
+/* ⋯ menüsü */
+.set-menu > summary { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; } .set-menu > summary::after { display: none; } .set-menu > summary svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.set-menu .menu-popover { max-height: 70dvh; overflow: auto; } .set-menu small { padding: 0 10px 4px; color: var(--muted); line-height: 1.4; }
+.projectbar .set-menu #deleteProject { width: auto; height: auto; min-height: 44px; padding: 0 10px; font-size: inherit; color: var(--red); } .projectbar .set-menu #deleteProject::after { display: none; }
+/* kitapçık indirme: PDF yerinde ya da Set ekle'de yuvarlak düğme */
+#stage.bekliyor > :not(#kitapcikYok) { display: none !important; } .viewer:has(#stage.bekliyor) .page-controls { display: none; }
+#kitapcikYok .kitapcik-indir:not(.iniyor), .kitapcik-bir .kitapcik-indir:not(.iniyor) { place-content: center; width: 132px; height: 132px; padding: 0; border: 2px solid var(--accent); border-radius: 50%; }
+.kitapcik-bir .kitapcik-indir:is(.iniyor, .var, :not(.iniyor)) { width: 104px; height: 104px; } .kitapcik-bir .indir-logo { width: 32px; height: 32px; } .kitapcik-bir .kitapcik-indir.iniyor > b { font-size: 21px; } .kitapcik-bir .var .indir-logo { display: none; } .kitapcik-bir .var { border-color: var(--green) !important; }
+.kitapcik-sira { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; } .kitapcik-bir { display: grid; justify-items: center; align-content: start; gap: 6px; width: 116px; text-align: center; } .kitapcik-bir p { margin: 0; font-size: 12.5px; }
+#kitapciklar button.iniyor { background: linear-gradient(90deg, var(--soft) var(--dolu), transparent 0); font-variant-numeric: tabular-nums; }
+#workspaceContent .kategoriler { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; } #workspaceContent .kategoriler button { flex: none; min-height: 40px; }
+@media (max-width: 760px) {
+  .project-view > main.set-ekran { grid-template: minmax(150px, 32dvh) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
+  .set-ekran > .viewer { position: relative; } .set-ekran #stage { min-height: 0; padding: 2px; }
+  .set-ekran .page-controls { justify-content: space-between; padding: 4px; } .set-ekran .tara-bar { padding-bottom: 4px; } .set-ekran #taraDurum { padding-bottom: 6px; font-size: 12.5px; }
+  .set-ekran .inventory-body { flex: 1; padding: 10px 10px 12px; overflow: hidden auto; }
+  .set-ozet { font-size: 13px; }
+  .set-ekran .liste-sekme button { min-height: 48px; }
+}
+.set-menu #undoInventoryReset:disabled { display: none; }
+.okunamadi { margin: 0 0 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); color: var(--text); line-height: 1.5; }
+/* telefonda dokunma alanı en az 44 px; kitapçıklar Set ekle penceresinde yan yana sığar */
+@media (max-width: 760px) {
+  .kategoriler button, #workspaceContent .kategoriler button, .gorunum-sec button, .projectbar > .kitapciklar button, #workspaceContent button, #kitapcikYok button, #kitapcikYok summary { min-height: 44px; }
+  .gorunum-sec button, .projectbar > .kitapciklar button { min-width: 44px; }
+  .set-ozet .ozet-yok { display: inline-block; min-height: 44px; }
+  .mb-set-onay:has(.kitapcik-sira) { grid-template-columns: minmax(0, 1fr); } .mb-set-onay:has(.kitapcik-sira) > img { max-height: 130px; }
+  .kitapcik-sira { justify-content: center; gap: 8px; } .kitapcik-bir { width: 104px; }
+}
+/* okunurluk yıldızları: resmin sol üstünde (BrickLab gibi), açık resimde de seçilsin diye koyu zeminde */
+.library-header .arama { min-width: 0; }
+.library-cover { position: relative; }
+.yildizlar { display: inline-flex; gap: 2px; padding: 3px 5px; border-radius: 99px; background: rgba(3, 4, 6, .78); line-height: 0; } .yildizlar svg { width: 11px; height: 11px; fill: var(--accent); stroke: none; }
+.library-cover > .yildizlar { position: absolute; top: 4px; left: 4px; } .mb-set-bilgi > .yildizlar, .project-title > .yildizlar, #kitapcikYok > div > .yildizlar, #kitapcikYok > .yildizlar { flex: none; justify-self: start; align-self: center; }
+.okunurluk { width: 100%; border-collapse: collapse; } .okunurluk td { padding: 9px 4px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; } .okunurluk td:first-child { width: 40%; }
+.okunurluk b, .okunurluk small { display: block; margin-top: 4px; } .okunurluk small { color: var(--muted); }
+@media (max-width: 760px) { #workspaceClose { width: 44px; min-height: 44px; } }
+/* kategoriler tek satır, yana kayar */
+.kategori-satir .kategoriler { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .kategori-satir .kategoriler button { flex: none; white-space: nowrap; }
+@media (max-width: 760px) { .kategori-satir .gorunum-sec { flex-direction: row; } .kategori-satir .kategoriler button { min-height: 44px; } }
+/* set menüsünde nadir işler */
+.menu-diger > summary { display: flex; align-items: center; justify-content: flex-start; min-height: 44px; margin-top: 4px; padding: 0 10px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; cursor: pointer; color: var(--muted); } .menu-diger > summary::before { content: '›'; margin-right: 8px; } .menu-diger[open] > summary::before { content: '⌄'; }

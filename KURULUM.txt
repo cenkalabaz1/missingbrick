@@ -1,0 +1,17 @@
+MissingBrick PC programı 1.0.2 (sunucu 1.0.2 ile çalışır)
+
+Sunucu adresin olmalı.
+
+KURULUM
+1. MissingBrick-Kur-1.0.2.exe dosyasını aç, kur.
+2. İlk açılışta sunucunun adresini yaz. Adres https://ad.ağ.ts.net:49753 biçimindeyse bu bilgisayarda Tailscale açık olmalı.
+
+GÜNCELLEME
+  Yeni sürüm GitHub'dan gelir, üst şeritteki Sürüm düğmesinde yazar. "İndir ve kur"a basılmadan kurulmaz.
+  İmzası doğru olmayan ya da eski sürüm paket kabul edilmez.
+
+KALDIRMA
+  Windows Ayarlar > Uygulamalar.
+
+Setup'lar Windows yayımcı imzası taşımaz; Windows "tanınmayan yayımcı" uyarısı gösterebilir.
+İnen dosyanın bozulmadığını SHA256SUMS.txt ile denetleyebilirsin.

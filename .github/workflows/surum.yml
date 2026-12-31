@@ -1,0 +1,46 @@
+# v1.0.1 biçiminde etiket konunca: testleri çalıştırır, setup'ı üretir ve TASLAK yayın açar.
+# Güncelleme imzasının özel anahtarı GitHub'da yoktur: güncelleme paketi yayın sahibinin bilgisayarında imzalanır (tools/missingbrick-pc-kurulum/OKU.txt).
+name: Sürüm
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+permissions:
+  contents: write
+jobs:
+  denetim:
+    uses: ./.github/workflows/denetim.yml
+  surum:
+    needs: denetim
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run: { shell: pwsh }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Etiket ile programdaki sürüm aynı mı
+        run: |
+          $s = $env:GITHUB_REF_NAME.Substring(1)
+          [xml]$p = Get-Content src/Alachem.MissingBrick.PC/Directory.Build.props
+          $v = $p.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ($v -ne $s) { throw "Etiket $s, programdaki sürüm $v." }
+          if (-not (Test-Path "surum-notlari/$s.md")) { throw "surum-notlari/$s.md yok." }
+          "SURUM=$s" >> $env:GITHUB_ENV
+      - name: PC programı
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\missingbrick-pc-kurulum\paket.ps1 -SkipTests
+      - name: Sağlama dosyası
+        run: |
+          New-Item -ItemType Directory cikti | Out-Null
+          foreach ($d in "MissingBrick-Kur-$env:SURUM.exe") {
+            if (-not (Test-Path "yayin/$d")) { throw "Eksik dosya: $d" }
+            Copy-Item "yayin/$d" cikti
+          }
+          $t = Get-ChildItem cikti -File | Get-FileHash | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
+          $t | Set-Content cikti/SHA256SUMS.txt
+      - name: Taslak yayın
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem cikti -File).FullName --draft --title "MissingBrick $env:SURUM" --notes-file "surum-notlari/$env:SURUM.md" --verify-tag
+          if ($LASTEXITCODE) { throw 'Yayın açılamadı.' }

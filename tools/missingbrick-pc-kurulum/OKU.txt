@@ -1,0 +1,27 @@
+MissingBrick PC programı: paket ve imza
+
+Bir kez: anahtar-uret.ps1. Özel anahtar yalnız o Windows hesabında açılır (%APPDATA%\ALACHEM\MissingBrick-Imza); paylaşma. pc-acik.pem depoya girer;
+aynı dosya sunucu deposuna da konur. Hesap silinirse yeni anahtar üretilir ve yeni setup'lar bir kez elle kurulur.
+
+Yayın (yayın sahibinin bilgisayarı):
+  1. v1.0.2 biçiminde etiket konunca GitHub Actions taslak yayın açar: MissingBrick-Kur ve SHA256SUMS.txt. İkisini aynı klasöre indir.
+  2. imzala.ps1 -Setup <MissingBrick-Kur-1.0.2.exe> -Notlar <surum-notlari\1.0.2.md>     çıkan: MissingBrick-PC-1.0.2.tar, SHA256SUMS.txt yenilenir
+     Notlar: dosyada "- " ile başlayan satırlar programda "Yenilikler" olarak görünür.
+  3. .tar dosyasını ve yeni SHA256SUMS.txt'yi taslağa koy, yayımla. Setup'ın kendisi değişmez.
+  4. Yönetici .tar dosyasını sunucuya yükler. Programda "Yeni sürüm hazır" çıkar; kurulmazsa eski sürüm açılır ve nedeni yazar.
+
+Elle paket: paket.ps1. Kurmaz, yayımlamaz. Lisans listesi: lisans-uret.ps1 (paket.ps1 de çağırır).
+Setup'ta adres dolu gelsin: -Hedef https://ad.ağ.ts.net:49753 ya da setup'ın yanına ilk satırı adres olan MissingBrick-adres.txt.
+
+Kurma (her PC):
+  1. MissingBrick-Kur-<sürüm>.exe dosyasını aç. İmzasız olduğu için Windows uyarabilir: Ek bilgi, Yine de çalıştır.
+     Yalnız kendi hazırladığın USB'deki dosyada böyle yap.
+  2. Tailscale yoksa sorulur, onaylarsan resmî kaynağından kurulur. Yönetici iznini yalnız o ister.
+     Saatin yanındaki Tailscale simgesinden bir kez giriş yap.
+  3. İleri, koşulları kabul et, İleri, Kur, Son. Program ilk açılışta sunucu adresini sorar (setup'ın içinde varsa sormaz).
+
+Güncelleme: yeni setup'ı aç. Adres ve oturum durur. Anahtarlı sürümde programın içinden de olur.
+Adresi değiştirme: Alachem.MissingBrick.PC.exe --adres
+Kaldırma: Windows Ayarlar, Uygulamalar, MissingBrick. Sunucudaki projelere dokunulmaz; bu bilgisayardaki ayar ayrıca sorulur, inen yedekler silinmez.
+
+Kurulan yer: %LOCALAPPDATA%\Programs\MissingBrick   Ayar ve pencere: %LOCALAPPDATA%\MissingBrickPC   Yedekler: %LOCALAPPDATA%\MissingBrickPC-Yedek

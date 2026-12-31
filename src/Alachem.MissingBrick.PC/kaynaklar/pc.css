@@ -1,0 +1,26 @@
+/* pc.js: sunucu yok ekranı ve yeni sürüm şeridi. Ekran sayfanın temasına uyar (studio.css, alachem.css), şerit iki düzende de koyu durur. */
+.pc-ekran { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: var(--bg, #0c0f14); color: var(--text, #eef1f6); }
+.pc-ekran h1 { margin: 6px 0 0; font-size: 22px; }
+.pc-ekran p { max-width: 460px; margin: 0; }
+.pc-ekran small { color: var(--muted, var(--text-3)); }
+.pc-isik { width: 14px; height: 14px; border-radius: 50%; background: #ff5257; box-shadow: 0 0 14px #ff5257; }
+.pc-dugmeler { display: flex; gap: 10px; margin-top: 8px; }
+.pc-serit { position: fixed; left: 50%; bottom: 40px; z-index: 910; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 10px 14px; border: 1px solid #ffc41f; border-radius: 10px; background: #171c26; color: #eef1f6; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.pc-serit[hidden] { display: none; }
+.pc-ekran button, .pc-serit button { padding: 7px 14px; border: 1px solid #475467; border-radius: 7px; background: transparent; color: #eef1f6; font: inherit; cursor: pointer; } .pc-ekran button { color: inherit; }
+.pc-ekran button.primary, .pc-serit button.primary { border-color: #ffc41f; background: #ffc41f; color: #191300; font-weight: 600; }
+.pc-yedek-govde, .pc-yedek form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.pc-yedek-govde p, .pc-yedek h3 { margin: 0; }
+.pc-yedek form label { display: flex; flex-direction: column; gap: 4px; width: min(280px, 100%); }
+.pc-yedek-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; padding-bottom: 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.pc-yedek-satir span { flex: 1; min-width: 0; color: var(--muted); }
+.pc-yedek-eski { color: var(--orange); }
+.pc-yedek-hata { margin: 0; color: var(--red); }
+.pc-yedek-hata:empty { display: none; }
+#adresOpen[hidden] { display: none; }
+/* yasal.html: sayfa kaymaz, metin kendi kutusunda kayar */
+@media screen and (min-height: 560px) {
+  .ay-govde .ay-sayfa { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; padding: 16px 20px 10px; } .ay-govde .ay-bas { margin-bottom: 12px; } .ay-govde .sekmeli { flex: 1; min-height: 0; align-items: stretch; } .ay-govde .sekmeler { position: static; align-self: start; } .ay-govde .sekmeler button small { font-size: 13px; }
+  .ay-govde .yasal-metin { box-sizing: border-box; min-height: 0; overflow: auto; } .ay-govde .ay-alt { margin: 8px 0 0; }
+}
+@media screen and (max-width: 820px) { .ay-govde .ay-sayfa { padding-inline: 12px; } .ay-govde .sekmeli { grid-template-rows: auto minmax(0, 1fr); gap: 10px; } .ay-govde .sekmeler { padding: 6px; } .ay-govde .sekmeler button { min-height: 44px; padding-block: 11px; } .ay-govde .yasal-metin { padding: 16px; } }

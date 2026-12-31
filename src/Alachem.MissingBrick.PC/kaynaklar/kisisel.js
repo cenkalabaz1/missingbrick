@@ -1,0 +1,238 @@
+// MissingBrick hesap ekranları: giriş, kayıt, hesabım, hesaplar, denetim kaydı.
+// bildirim.js'ten SONRA, uygulamanın kendi betiklerinden ÖNCE yüklenir. Satır içi stil/betik yok (CSP).
+//  - Değiştiren /api/ isteklerine X-Alachem başlığı ekler (sahte istek koruması).
+//  - Hesap: /api/hesap/durum. Hesap zorunluysa giriş ekranı; değilse misafir kullanım + üst çubukta "Giriş yap".
+//  - Tema: Sistem / Açık / Koyu (html[data-theme]); hesaplıysa hesaba, değilse tarayıcıya kaydedilir.
+(() => {
+  'use strict';
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const ts = v => v ? new Date(v).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+  const IZGARA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
+
+  // ---------------------------------------------------------------- istek başlığı
+  const oncekiFetch = window.fetch.bind(window);
+  window.fetch = (girdi, secenek = {}) => {
+    const yol = typeof girdi === 'string' ? girdi : (girdi?.url || '');
+    const yontem = (secenek.method || girdi?.method || 'GET').toUpperCase();
+    if (yol.includes('/api/') && yontem !== 'GET' && yontem !== 'HEAD') {
+      const h = new Headers(secenek.headers || (typeof girdi === 'object' ? girdi.headers : undefined));
+      h.set('X-Alachem', '1'); secenek = { credentials: 'same-origin', ...secenek, headers: h };
+    }
+    return oncekiFetch(girdi, secenek).then(r => { if (r.status === 401 && durum && durum.required && !yol.includes('/api/hesap/')) kapiGoster(); return r });
+  };
+
+  async function api(yol, govde) {
+    const r = await fetch(yol, govde === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) });
+    let x = {}; try { x = await r.json() } catch (_) { }
+    if (!r.ok) throw Error(x.error || 'Hata ' + r.status);
+    return x;
+  }
+  const bildir = (m, tur = 'bilgi') => window.alachemBildir ? window.alachemBildir(m, tur, tur === 'bilgi' ? 3500 : 8000) : alert(m);
+
+  // ---------------------------------------------------------------- tema
+  const TEMA_ANAHTAR = 'alachem-tema';
+  function temaUygula(t) {
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    document.querySelectorAll('[data-kisisel="tema"]').forEach(s => { s.value = t || 'auto' });
+  }
+  function temaOku() { try { return localStorage.getItem(TEMA_ANAHTAR) || 'auto' } catch (_) { return 'auto' } }
+  async function temaKaydet(t) {
+    try { localStorage.setItem(TEMA_ANAHTAR, t) } catch (_) { }
+    temaUygula(t);
+    if (durum?.me) { try { await api('/api/hesap/profil', { preferences: { tema: t } }) } catch (_) { } }
+  }
+  temaUygula(temaOku());
+
+  // ---------------------------------------------------------------- pencere
+  function pencere(baslik, html, genis) {
+    let m = document.getElementById('kisiselModal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'kisiselModal'; m.className = 'modal hidden';
+      m.innerHTML = '<div class="sheet ks-sheet" role="dialog" aria-modal="true"></div>'; document.body.appendChild(m);
+      m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('[data-ks="kapat"]')) m.classList.add('hidden') });
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape') m.classList.add('hidden') });
+    }
+    const s = m.firstElementChild; s.classList.toggle('wide', !!genis); s.onclick = null;   // önceki pencerenin tık işleyicisi kalmasın
+    s.innerHTML = `<h2>${e(baslik)}<button type="button" class="ghost icon ks-x" data-ks="kapat" aria-label="Kapat">×</button></h2>${html}`;
+    m.classList.remove('hidden'); return s;
+  }
+  const pencereKapat = () => document.getElementById('kisiselModal')?.classList.add('hidden');
+
+  // ---------------------------------------------------------------- giriş / kayıt
+  let durum = null, hazirCb = null;
+  /** Uygulama yasal metin bildirdiyse (KISISEL_TANIT.yasal = {surum, adres}) kayıtta zorunlu onay kutusu. */
+  function yasalOnay() {
+    const y = window.KISISEL_TANIT?.yasal; if (!y?.surum) return '';
+    return `<label class="ks-hatirla ks-onay"><input type="checkbox" name="consent" value="${e(y.surum)}" required> <span><a href="${e(y.adres)}#kosullar" data-ks-yasal="kosullar">Kullanım koşullarını</a> okudum ve kabul ediyorum; <a href="${e(y.adres)}#kvkk" data-ks-yasal="kvkk">KVKK aydınlatma metnini</a> okudum.</span></label>`;
+  }
+  function yasalBag() {
+    const y = window.KISISEL_TANIT?.yasal; if (!y?.adres) return '';
+    return `<p class="ks-yasal-bag"><a href="${e(y.adres)}#kvkk" data-ks-yasal="kvkk">KVKK aydınlatma metni</a> · <a href="${e(y.adres)}#kosullar" data-ks-yasal="kosullar">Kullanım koşulları</a> · <a href="${e(y.adres)}#gizlilik" data-ks-yasal="gizlilik">Gizlilik ve çerezler</a></p>`;
+  }
+  function formHtml(kip) {
+    return kip === 'kayit'
+      ? `<form data-ks-form="kayit"><label>Ad soyad<input name="name" required maxlength="100" autocomplete="name"></label>
+         <label>Kullanıcı adı<input name="username" required pattern="[a-z0-9_.@+\\-]{3,100}" autocomplete="username" title="küçük harf, rakam, . _ @ + -"></label>
+         <div class="ks-grid2"><label>E-posta<input name="email" type="email" maxlength="200" autocomplete="email"></label><label>Telefon<input name="phone" maxlength="40" autocomplete="tel"></label></div>
+         <label>Parola<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="En az 12 karakter"></label>
+         ${yasalOnay()}<button class="primary">Kayıt ol</button><p class="msg"></p>
+         <p class="small">Hesabınız hemen açılır. Hesap yalnız ${e(durum?.appName)} içindir; ALACHEM hesabınızdan ayrıdır.</p></form>`
+      : `<form data-ks-form="giris"><label>Kullanıcı adı<input name="username" required autocomplete="username" autofocus></label>
+         <label>Parola<input name="password" type="password" required autocomplete="current-password"></label>
+         <label class="ks-hatirla"><input type="checkbox" name="remember" ${hatirlaOku() === '0' ? '' : 'checked'}> Beni hatırla</label>
+         <button class="primary">Giriş yap</button><p class="msg"></p></form>`;
+  }
+  function sekmeler(kip) {
+    return `<div class="ac-tabs"><button type="button" class="${kip === 'giris' ? 'on' : ''}" data-ks-kip="giris">Giriş</button><button type="button" class="${kip === 'kayit' ? 'on' : ''}" data-ks-kip="kayit">Kayıt ol</button></div>`;
+  }
+  // "Girişi hatırla": kutu baştan işaretli, soru sorulmaz; kaldırılırsa bu seçim bu bilgisayarda saklanır.
+  const hatirlaAnahtar = () => 'ks-hatirla-' + (durum?.app || location.port);
+  function hatirlaOku() { try { return localStorage.getItem(hatirlaAnahtar()) } catch (_) { return null } }
+  function hatirlaYaz(v) { try { localStorage.setItem(hatirlaAnahtar(), v) } catch (_) { } }
+  // Bu pencerede giriş yapıldı işareti (sessionStorage: pencere kapanınca silinir).
+  const pencereAnahtar = () => 'ks-pencere-' + (durum?.app || location.port);
+  function pencereOturumu() { try { return sessionStorage.getItem(pencereAnahtar()) === '1' } catch (_) { return true } }
+  function pencereOturumuYaz() { try { sessionStorage.setItem(pencereAnahtar(), '1') } catch (_) { } }
+  async function formGonder(f) {
+    const msg = f.querySelector('.msg'); msg.className = 'msg'; msg.textContent = '';
+    const d = Object.fromEntries(new FormData(f));
+    try {
+      if (f.dataset.ksForm === 'giris') {
+        const hatirla = !!f.querySelector('[name=remember]')?.checked; hatirlaYaz(hatirla ? '1' : '0');
+        await api('/api/hesap/giris', { username: d.username, password: d.password, remember: hatirla }); pencereOturumuYaz(); location.reload(); return
+      }
+      const r = await api('/api/hesap/kayit', d);
+      if (r.status === 'etkin') { pencereOturumuYaz(); location.reload(); return }
+      msg.className = 'msg ok'; msg.textContent = 'Kaydınız alındı; şimdi giriş yapabilirsiniz.'; f.reset();
+    } catch (err) { msg.textContent = err.message }
+  }
+  document.addEventListener('submit', ev => { const f = ev.target.closest('[data-ks-form]'); if (f) { ev.preventDefault(); formGonder(f) } });
+  // Yasal metin bağlantıları: uygulamadan çıkmadan, üstte açılan pencerede (onay kutusu da işaretlenmez).
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest?.('[data-ks-yasal]');
+    if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0 || !window.ALACHEM_YASAL?.ac) return;
+    ev.preventDefault(); ev.stopImmediatePropagation(); window.ALACHEM_YASAL.ac(a.dataset.ksYasal);
+  }, true);
+  document.addEventListener('click', ev => {
+    const k = ev.target.closest('[data-ks-kip]');
+    if (k) { const kap = k.closest('.ks-auth-host'); kap.innerHTML = sekmeler(k.dataset.ksKip) + formHtml(k.dataset.ksKip); return }
+  });
+
+  function kapiGoster(kip = 'giris') {
+    let g = document.getElementById('kisiselKapi');
+    if (!g) { g = document.createElement('div'); g.id = 'kisiselKapi'; document.body.prepend(g) }
+    document.querySelectorAll('[data-kisisel-app]').forEach(x => x.classList.add('hidden'));
+    const a = window.KISISEL_TANIT || {};
+    g.innerHTML = `<div class="ac-auth"><section class="ac-auth-art"><div class="ac-brand"><span class="ac-mark">${a.logo || IZGARA}</span><div><b>${e(durum?.appName)}</b><small>Kişisel araç · ALACHEM</small></div></div>
+      <div><h1>${e(a.baslik || durum?.appName)}</h1><p>${e(a.aciklama || '')}</p><div class="ac-auth-points">${(a.maddeler || []).map(m => `<div><span class="ks-dot"></span><span>${e(m)}</span></div>`).join('')}</div></div>
+      <footer>© ${new Date().getFullYear()} ALACHEM</footer></section>
+      <section class="ac-auth-form"><div class="ac-auth-card ks-auth-host-wrap"><div class="ks-auth-baslik">${a.logoBuyuk ? `<span class="ks-auth-logo">${a.logoBuyuk}</span>` : ''}<div><span class="eyebrow">${e(durum?.appName)}</span><h2>Hoş geldiniz</h2></div></div>
+      <p class="lead">${durum?.required ? 'Bu uygulama hesapla kullanılır.' : 'Hesap isteğe bağlı: kişisel bilgileriniz ve tercihleriniz hesabınızda saklanır.'}</p>
+      <div class="ks-auth-host">${sekmeler(durum && !durum.hasAdmin ? 'kayit' : kip)}${formHtml(durum && !durum.hasAdmin ? 'kayit' : kip)}</div>
+      ${durum?.required ? '' : '<p class="small"><button type="button" class="ghost sm" data-ks="misafir">Hesapsız devam et</button></p>'}${yasalBag()}<p class="giris-surum" id="girisSurum"></p></div></section></div>`;
+    window.MB_PC.durum().then(pc => { g.querySelector('#girisSurum').textContent = pc?.surum ? `Sürüm ${pc.surum} · sunucu ${durum?.surum || '—'}` : `Sürüm ${durum?.surum || '—'}`; });
+    g.classList.remove('hidden');
+  }
+
+  // ---------------------------------------------------------------- hesap menüsü (üst çubuk)
+  function hesapDugmesi() {
+    const yer = document.querySelector('[data-kisisel="hesap"]'); if (!yer) return;
+    if (!durum.me) { yer.innerHTML = `<button type="button" class="sm" data-ks="giris-ac">Giriş yap</button>`; return }
+    const bas = durum.me.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toLocaleUpperCase('tr');
+    yer.innerHTML = `<details class="ks-hesap"><summary title="${e(durum.me.name)}"><span class="ac-avatar">${e(bas)}</span></summary><div class="fam-menu ks-hesap-menu">
+      <div class="ks-hesap-bas"><b>${e(durum.me.name)}</b><small>${durum.me.admin ? 'Yönetici' : 'Kullanıcı'} · ${e(durum.me.username)}</small></div>
+      <button type="button" data-ks="profil">Hesabım ve kişisel bilgiler</button>
+      ${durum.me.admin ? '<button type="button" data-ks="hesaplar">Hesaplar</button><button type="button" data-ks="denetim">Denetim kaydı</button>' : ''}
+      <label class="ks-tema">Tema<select data-kisisel="tema"><option value="auto">Sistem</option><option value="light">Açık</option><option value="dark">Koyu</option></select></label>
+      <button type="button" data-ks="cikis">Oturumu kapat</button></div></details>`;
+    temaUygula(temaOku());
+  }
+  function temaSecici() {
+    document.querySelectorAll('[data-kisisel="tema-yer"]').forEach(y => {
+      if (!y.querySelector('select')) y.innerHTML = '<label class="ks-tema ks-tema-ust" title="Tema"><select data-kisisel="tema" aria-label="Tema"><option value="auto">Sistem teması</option><option value="light">Açık</option><option value="dark">Koyu</option></select></label>';
+    });
+    temaUygula(temaOku());
+  }
+  document.addEventListener('change', ev => { const s = ev.target.closest('[data-kisisel="tema"]'); if (s) temaKaydet(s.value) });
+
+  async function profilAc() {
+    const p = await api('/api/hesap/profil'); const pr = p.profil || {};
+    const s = pencere('Hesabım', `<form data-ks-profil><div class="ks-grid2"><label>Ad soyad<input name="name" required maxlength="100" value="${e(p.ad)}"></label><label>Kullanıcı adı<input value="${e(p.kullanici_adi)}" disabled></label>
+      <label>E-posta<input name="email" type="email" maxlength="200" value="${e(p.eposta)}"></label><label>Telefon<input name="phone" maxlength="40" value="${e(p.telefon)}"></label>
+      <label>Doğum tarihi<input name="p_dogum" type="date" value="${e(pr.dogum)}"></label><label>Şehir<input name="p_sehir" maxlength="80" value="${e(pr.sehir)}"></label></div>
+      <label>Adres<textarea name="p_adres" rows="2" maxlength="400">${e(pr.adres)}</textarea></label>
+      <label>Notlar<textarea name="p_not" rows="3" maxlength="2000">${e(pr.not)}</textarea></label>
+      <p class="small">Kişisel bilgiler yalnız bu uygulamanın veritabanında, hesabınızda durur. Hesap açılışı: ${ts(p.olusturma)} · son giriş: ${ts(p.son_giris)}</p>
+      <div class="actions"><button type="button" class="danger" data-ks="kapat-ac">Hesabımı kapat</button><button type="button" data-ks="parola">Parola değiştir</button><button class="primary">Kaydet</button></div></form>`);
+    s.querySelector('form').addEventListener('submit', async ev => {
+      ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target));
+      // Yalnız değişen alanlar, ekrandaki eski değerleriyle gider: başka pencerede yapılan değişiklik ezilmez.
+      const g = { old: { profile: {} }, profile: {} };
+      for (const [a, eski] of [['name', p.ad], ['email', p.eposta], ['phone', p.telefon]]) if (d[a].trim() !== (eski || '')) { g[a] = d[a]; g.old[a] = eski || '' }
+      for (const a of ['dogum', 'sehir', 'adres', 'not']) if (d['p_' + a] !== (pr[a] || '')) { g.profile[a] = d['p_' + a]; g.old.profile[a] = pr[a] || '' }
+      try { await api('/api/hesap/profil', g); bildir('Kaydedildi.'); pencereKapat(); durum.me.name = d.name; hesapDugmesi() } catch (err) { bildir(err.message, 'hata') }
+    });
+  }
+  function parolaAc() {
+    const s = pencere('Parola değiştir', `<form><label>Mevcut parola<input name="current" type="password" required autocomplete="current-password"></label>
+      <label>Yeni parola<input name="new" type="password" required minlength="12" autocomplete="new-password"></label><div class="actions"><button class="primary">Değiştir</button></div></form>`);
+    s.querySelector('form').addEventListener('submit', async ev => { ev.preventDefault(); try { await api('/api/hesap/parola', Object.fromEntries(new FormData(ev.target))); bildir('Parola değişti; diğer oturumlar kapatıldı.'); pencereKapat() } catch (err) { bildir(err.message, 'hata') } });
+  }
+  function kapatAc() {
+    const s = pencere('Hesabımı kapat', `<form><p>Hesabınız kapanır, kişisel bilgileriniz (e-posta, telefon, profil) silinir. Bu işlem geri alınamaz.</p><p><b>Projeleriniz ve PDF’leriniz silinmez.</b> Silinmesini istiyorsanız önce kütüphaneden projelerinizi silin. Denetim kaydı da kalır.</p>
+      <label>Parolanız<input name="password" type="password" required autocomplete="current-password"></label><div class="actions"><button class="danger">Hesabı kapat</button></div></form>`);
+    s.querySelector('form').addEventListener('submit', async ev => { ev.preventDefault(); try { await api('/api/hesap/kapat', Object.fromEntries(new FormData(ev.target))); location.reload() } catch (err) { bildir(err.message, 'hata') } });
+  }
+  const DURUM = { etkin: 'Etkin', kapali: 'Kapalı' };
+  async function hesaplarAc() {
+    const l = await api('/api/hesap/hesaplar');
+    const satir = h => `<tr><td><b>${e(h.ad)}</b><br><small>${e(h.kullanici_adi)}${h.eposta ? ' · ' + e(h.eposta) : ''}</small></td><td>${h.duzey === 'yonetici' ? 'Yönetici' : 'Kullanıcı'}</td>
+      <td><span class="tag t-${e(h.durum)}">${DURUM[h.durum] || e(h.durum)}</span></td><td>${ts(h.son_giris)}</td><td class="num">${h.oturum}</td>
+      <td class="ks-islem">${h.id === durum?.me?.id ? '<small>Siz</small>' : h.durum === 'etkin' ? `<button class="sm danger" data-ks-karar="${h.id}" data-durum="kapali">Kapat</button>` : `<button class="sm" data-ks-karar="${h.id}" data-durum="etkin">Aç</button>`}</td></tr>`;
+    const s = pencere('Hesaplar', `<div class="ks-tablo"><table><thead><tr><th>Kişi</th><th>Düzey</th><th>Durum</th><th>Son giriş</th><th class="num">Oturum</th><th></th></tr></thead><tbody>${l.map(satir).join('') || '<tr><td colspan="6" class="empty">Hesap yok.</td></tr>'}</tbody></table></div>`, true);
+    // Tek işleyici (onclick): boş yere tıklamak düğmeleri bozmaz, pencere yeniden açılınca işleyici birikmez.
+    s.onclick = async ev => {
+      const b = ev.target.closest('[data-ks-karar]'); if (!b || b.disabled) return;
+      const ad = b.closest('tr')?.querySelector('b')?.textContent || 'Bu hesap';
+      if (b.dataset.durum === 'kapali' && !confirm(`${ad} hesabı kapatılsın mı? Açık oturumları da kapanır.`)) return;
+      b.disabled = true;
+      try { await api('/api/hesap/hesaplar/' + b.dataset.ksKarar, { status: b.dataset.durum || null }); bildir('Kaydedildi.'); hesaplarAc() } catch (err) { b.disabled = false; bildir(err.message, 'hata') }
+    };
+  }
+  async function denetimAc() {
+    const l = await api('/api/hesap/denetim');
+    pencere('Denetim kaydı', `<p class="small">Son 300 işlem: girişler, kayıtlar, hesap kararları ve uygulama işlemleri.</p><div class="ks-tablo"><table><thead><tr><th>Zaman</th><th>Kişi</th><th>İşlem</th><th>Hedef</th><th>IP</th></tr></thead><tbody>
+      ${l.map(d => `<tr><td>${ts(d.zaman)}</td><td>${e(d.kisi)}</td><td><code>${e(d.olay)}</code></td><td>${e(d.hedef || '')}</td><td>${e(d.ip || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Kayıt yok.</td></tr>'}</tbody></table></div>`, true);
+  }
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-ks]'); if (!b) return;
+    const ne = b.dataset.ks;
+    try {
+      if (ne === 'giris-ac') { const s = pencere(durum.appName + ' hesabı', `<p class="small">Hesap isteğe bağlı. Kişisel bilgileriniz ve tercihleriniz hesabınızda saklanır.</p><div class="ks-auth-host">${sekmeler(durum.hasAdmin ? 'giris' : 'kayit')}${formHtml(durum.hasAdmin ? 'giris' : 'kayit')}</div>`); s.querySelector('input')?.focus() }
+      else if (ne === 'misafir') { document.getElementById('kisiselKapi')?.classList.add('hidden'); document.querySelectorAll('[data-kisisel-app]').forEach(x => x.classList.remove('hidden')); hazir() }
+      else if (ne === 'profil') { b.closest('details')?.removeAttribute('open'); await profilAc() }
+      else if (ne === 'parola') parolaAc();
+      else if (ne === 'kapat-ac') kapatAc();
+      else if (ne === 'hesaplar') { b.closest('details')?.removeAttribute('open'); await hesaplarAc() }
+      else if (ne === 'denetim') { b.closest('details')?.removeAttribute('open'); await denetimAc() }
+      else if (ne === 'cikis') { await api('/api/hesap/cikis', {}); location.reload() }
+    } catch (err) { bildir(err.message, 'hata') }
+  });
+
+  // ---------------------------------------------------------------- başlat
+  function hazir() { temaSecici(); hesapDugmesi(); if (hazirCb) { const cb = hazirCb; hazirCb = null; cb(durum.me) } }
+  window.Kisisel = {
+    api, pencere, pencereKapat, bildir, get durum() { return durum },
+    async baslat(cb) {
+      hazirCb = cb;
+      try { durum = await api('/api/hesap/durum') } catch (err) { window.MB_PC.baglantiYok(err.message); return }
+      // "Hatırla" seçilmeden açılan oturum yalnız bu pencere içindir: pencere kapanıp uygulama yeniden açılınca
+      // (Edge arka planda açık kalsa ve oturum çerezi silinmese de) oturum kapatılır, parola yeniden istenir.
+      if (durum.me && !durum.me.remembered && !pencereOturumu()) { try { await api('/api/hesap/cikis', {}) } catch (_) { } durum.me = null }
+      if (durum.me?.admin !== undefined) { try { const p = await api('/api/hesap/profil'); if (p.tercihler?.tema) { try { localStorage.setItem(TEMA_ANAHTAR, p.tercihler.tema) } catch (_) { } temaUygula(p.tercihler.tema) } } catch (_) { } }
+      if (!durum.me && durum.required) { kapiGoster(); return }
+      document.querySelectorAll('[data-kisisel-app]').forEach(x => x.classList.remove('hidden'));
+      hazir();
+    },
+  };
+})();

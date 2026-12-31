@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PC uygulaması testleri: sahte sunucu (öz imzalı sertifika), geçici klasör ve geçici kayıt anahtarı. Kapılar 24970-24978.
+       Gerçek kuruluma, 49763'a ve %LOCALAPPDATA%'ya dokunmaz. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>MissingBrick.PC.Testler</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\Alachem.MissingBrick.PC\Alachem.MissingBrick.PC.csproj" />
+  </ItemGroup>
+  <!-- Kullanılmayan WPF parçası WindowsBase uyarısı verir (PC projesindeki gibi) -->
+  <Target Name="WpfAt" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup><Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" /></ItemGroup>
+  </Target>
+</Project>

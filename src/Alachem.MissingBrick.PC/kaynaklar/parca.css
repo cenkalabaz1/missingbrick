@@ -1,0 +1,22 @@
+/* Yiğit (SQL). Renkler yalnız studio.css değişkenlerinden. */
+.parca { width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); padding-bottom: 96px; }
+.parca > .geri, .parca-daha { align-self: flex-start; min-height: 44px; }
+.parca ul { list-style: none; margin: 0; padding: 0; }
+.parca-soluk { color: var(--muted); }
+.parca-ust, .parca-bolum { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.parca-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.parca-bilgi { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.parca-resim { width: 160px; height: 160px; object-fit: contain; border-radius: var(--r); background: #fff; padding: 8px; }
+.parca-renk { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.parca-renk select { flex: 1; min-width: 0; max-width: 340px; min-height: 44px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--r); padding: 0 10px; }
+.parca-bolum h2 { margin-bottom: 12px; }
+.parca-benim li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.parca-proje { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.parca-durum.found { color: var(--green); }
+.parca-durum.missing { color: var(--red); }
+.parca-durum.unknown { color: var(--muted); }
+.parca-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.parca-set { display: flex; flex-direction: column; gap: 4px; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); padding: 10px; overflow-wrap: anywhere; }
+.parca-set-resim { width: 100%; height: 110px; object-fit: contain; border-radius: var(--r); background: #fff; }
+.parca .bos { display: grid; place-items: center; background: var(--panel-2); color: var(--muted); }
+.parca-daha { margin-top: 12px; }

@@ -1,0 +1,15 @@
+<Project>
+  <!-- Üst klasördeki Directory.Build.props okunmaz. PC programının sürüm numarası yalnız burada durur. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.0.2</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Company>Alachem</Company>
+    <Authors>Alachem</Authors>
+    <Product>MissingBrick</Product>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>
