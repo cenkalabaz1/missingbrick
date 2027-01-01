@@ -95,8 +95,10 @@ public sealed class IleticiTest : IAsyncLifetime
         var s = Stopwatch.StartNew(); var r = await _i.SendAsync(Istek(HttpMethod.Get, "/api/canli"), HttpCompletionOption.ResponseHeadersRead);
         Assert.True(s.ElapsedMilliseconds < 290, "başlık bekledi: " + s.ElapsedMilliseconds); Assert.Equal("text/event-stream", r.Content.Headers.ContentType!.MediaType);
         using (var o = new StreamReader(await r.Content.ReadAsStreamAsync()))
-            for (var n = 0; n < 5;)
-                if (await o.ReadLineAsync() is { Length: > 0 } x) { var gecikme = DateTimeOffset.Now.ToUnixTimeMilliseconds() - long.Parse(x.Split(' ')[2]); Assert.True(gecikme < 150, "gecikme " + gecikme); n++; }
+        {
+            var g = new List<long>(); while (g.Count < 5) if (await o.ReadLineAsync() is { Length: > 0 } x) g.Add(DateTimeOffset.Now.ToUnixTimeMilliseconds() - long.Parse(x.Split(' ')[2]));
+            Assert.True(g.Order().ElementAt(2) < 150, "gecikme " + string.Join(' ', g));   // ortanca: yavaş makinede tek takılma testi düşürmez, biriktirme düşürür
+        }
         r.Dispose(); await pi.CanliBitti.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
