@@ -1,10 +1,10 @@
-MissingBrick PC programı 1.0.7 (sunucu 1.0.2 ve yenisiyle çalışır)
+MissingBrick PC programı 1.0.8 (sunucu 1.0.2 ve yenisiyle çalışır)
 
-Sunucu adresin olmalı.
+Bir MissingBrick sunucun olmalı.
 
 KURULUM
-1. MissingBrick-Kur-1.0.7.exe dosyasını aç, kur.
-2. İlk açılışta sunucunun adresini yaz. Adres https://ad.ağ.ts.net:49753 biçimindeyse bu bilgisayarda Tailscale açık olmalı.
+1. MissingBrick-Kur-1.0.8.exe dosyasını aç, kur.
+2. Program Tailscale ağındaki missingbrick adlı sunucuyu kendisi bulur; bu bilgisayarda Tailscale açık olmalı. Bulamazsa adresi sorar.
 
 GÜNCELLEME
   Yeni sürüm GitHub'dan gelir, üst şeritteki Sürüm düğmesinde yazar. "İndir ve kur"a basılmadan kurulmaz.

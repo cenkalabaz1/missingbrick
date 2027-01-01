@@ -20,7 +20,15 @@ sealed record KurYerleri(string Program, string Veri, string Masaustu, string Ba
 
     public static bool Deneme => Environment.GetEnvironmentVariable("MISSINGBRICK_PC_KUR_KOK") is { Length: > 0 };
 
-    public static KurYerleri Varsayilan()
+    /// <summary>Kurulu program hangi klasördeyse orası (kullanıcı seçmiş olabilir); kurulu değilse varsayılan.</summary>
+    public static KurYerleri Varsayilan() => Kayitli(Ilk());
+    internal static KurYerleri Kayitli(KurYerleri y)
+    {
+        using var k = Registry.CurrentUser.OpenSubKey(y.Kayit);
+        return k?.GetValue("InstallLocation") is string { Length: > 0 } p && File.Exists(Path.Combine(p, ExeAdi)) ? y with { Program = p } : y;
+    }
+
+    static KurYerleri Ilk()
     {
         if (Environment.GetEnvironmentVariable("MISSINGBRICK_PC_KUR_KOK") is { Length: > 0 } kok)
         {
@@ -45,6 +53,18 @@ sealed class Kurulum(KurYerleri yer, int kapi)
     public static string KapatAdi(int kapi) => @"Local\Alachem.MissingBrick.PC.Kapat." + kapi;
 
     public bool Kurulu => File.Exists(yer.Exe);
+    public string Klasor => yer.Program;
+    /// <summary>Kullanıcının seçtiği yer. Program hep kendi adını taşıyan klasöre kurulur; içinde başkasının dosyası olan ya da yazılamayan klasör alınmaz.</summary>
+    public void KlasorSec(string secilen)
+    {
+        var k = Path.GetFullPath(secilen); if (k.Length < 3 || k[1] != ':') throw new KurHatasi("Bu bilgisayardaki bir klasörü seç.");
+        k = string.Equals(Path.GetFileName(k.TrimEnd('\\')), "MissingBrick", StringComparison.OrdinalIgnoreCase) ? k.TrimEnd('\\') : Path.Combine(k, "MissingBrick");
+        if (Directory.Exists(k) && !File.Exists(Path.Combine(k, KurYerleri.ExeAdi)) && Directory.EnumerateFileSystemEntries(k).Any()) throw new KurHatasi("Bu klasörde başka dosyalar var:\n" + k + "\n\nBaşka bir klasör seç.");
+        var u = k; while (u is not null && !Directory.Exists(u)) u = Path.GetDirectoryName(u);
+        try { if (u is null) throw new IOException(); var d = Path.Combine(u, "deneme-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); Directory.Delete(d); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new KurHatasi("Bu klasöre yazılamıyor:\n" + k + "\n\nProgram Files gibi klasörler yönetici izni ister. Başka bir klasör seç."); }
+        yer = yer with { Program = k };
+    }
     public string? KuruluSurum { get { using var k = Registry.CurrentUser.OpenSubKey(yer.Kayit); return Kurulu ? k?.GetValue("DisplayVersion") as string : null; } }
     public bool DahaYeniKurulu => SurumNo.Karsilastir(KuruluSurum, Surum.Bu) > 0;
     public bool MasaustuVar => Kisayollar(yer.Masaustu).Any();

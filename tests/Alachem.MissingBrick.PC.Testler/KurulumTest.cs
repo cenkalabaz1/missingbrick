@@ -93,6 +93,15 @@ public sealed class KurulumTest : IDisposable
         Assert.Equal(["kullanicinin.txt"], Directory.GetFileSystemEntries(_yer.Veri).Select(Path.GetFileName)); File.Delete(Path.Combine(_yer.Veri, "kullanicinin.txt")); _k.Kaldir(true); Assert.False(Directory.Exists(_yer.Veri));
     }
 
+    [Fact] public void SecilenKlasor_KuralVeHatirlama()
+    {
+        var dolu = Path.Combine(_kok, "dolu", "MissingBrick"); Directory.CreateDirectory(dolu); File.WriteAllText(Path.Combine(dolu, "benim.txt"), "x");
+        Assert.Contains("başka dosyalar", Assert.Throws<Kurulum.KurHatasi>(() => _k.KlasorSec(Path.Combine(_kok, "dolu"))).Message); Assert.Throws<Kurulum.KurHatasi>(() => _k.KlasorSec(@"\\sunucu\pay")); Assert.Equal(_yer.Program, _k.Klasor);
+        var yeni = Path.Combine(_kok, "D yeri"); Directory.CreateDirectory(yeni); _k.KlasorSec(yeni); Assert.Equal(Path.Combine(yeni, "MissingBrick"), _k.Klasor); Assert.Empty(Directory.GetFileSystemEntries(yeni)); _k.KlasorSec(_k.Klasor); Assert.Equal(Path.Combine(yeni, "MissingBrick"), _k.Klasor);
+        _k.Kur(_setup, A, false); Assert.True(File.Exists(Path.Combine(yeni, "MissingBrick", KurYerleri.ExeAdi))); Assert.Equal(_k.Klasor, Kayit("InstallLocation")); Assert.Equal(_k.Klasor, KurYerleri.Kayitli(_yer).Program);
+        _k.Kaldir(false); Assert.False(Directory.Exists(_k.Klasor)); Assert.True(Directory.Exists(yeni)); Assert.Equal(_yer.Program, KurYerleri.Kayitli(_yer).Program);
+    }
+
     [Fact] public void UygulamalarListesi_VeGorevCubuguKimligi()
     {
         _k.Kur(_setup, A, true); Assert.Equal(("MissingBrick", "ALACHEM", _yer.Exe, Surum.Bu), (Kayit("DisplayName"), Kayit("Publisher"), Kayit("DisplayIcon"), Kayit("DisplayVersion"))); Assert.IsType<int>(Kayit("EstimatedSize"));
@@ -124,6 +133,12 @@ public sealed class KurulumTest : IDisposable
     }
 
     [Fact] public void DahaYeniKurulu_Bilinir() { _k.Kur(_setup, A, false); using (var a = Registry.CurrentUser.OpenSubKey(_kayit, true)!) a.SetValue("DisplayVersion", "99.0.0"); Assert.True(_k.DahaYeniKurulu); }
+
+    [Fact] public void Sunucumuz_YalnizTailscaleKartindan()
+    {
+        Assert.Equal("https://missingbrick.ag1.ts.net", Ag.Sunucumuz([("Intel Wi-Fi", "kotu.ts.net"), ("Tailscale Tunnel", "Ag1.ts.net")]));
+        foreach (var k in new[] { ("Intel Wi-Fi", "kotu.ts.net"), ("Tailscale Tunnel", ""), ("Tailscale Tunnel", "ev.local") }) Assert.Equal("", Ag.Sunucumuz([k]));
+    }
 
     [Fact] public void OnAdres_YandakiDosyadan_KotuAdresAlinmaz()
     {

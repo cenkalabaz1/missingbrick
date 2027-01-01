@@ -37,8 +37,15 @@ sealed class Sihirbaz : Form
 
         _sayfalar[Sayfa.Hos] = Hos(yeni);
         _sayfalar[Sayfa.Izin] = Dizi(Yazi("MissingBrick'i kurmak için aşağıdaki koşulları kabul etmen gerekir."), Kosullar(), _izin, _red);
-        var yol = new TextBox { Text = KurYerleri.Varsayilan().Program, ReadOnly = true, Width = 500, Margin = new(0, 0, 0, 16), AccessibleName = "Kurulacak klasör" };
-        _sayfalar[Sayfa.Yer] = Dizi(Yazi("MissingBrick şu klasöre kurulacak:"), yol, Yazi("Gereken yer: yaklaşık " + Math.Max(1, new FileInfo(_exe).Length >> 20) + " MB"), _masaustu, Yazi("\nBaşlamak için " + (yeni ? "Kur" : "Güncelle") + " düğmesine bas."));
+        var yol = new TextBox { Text = kurulum.Klasor, ReadOnly = true, Width = 398, Margin = new(0, 3, 6, 0), AccessibleName = "Kurulacak klasör" }; var gozat = Dugme("Gö&zat…"); gozat.Enabled = yeni; // kurulu program yerinde güncellenir
+        gozat.Click += (_, _) =>
+        {
+            using var d = new FolderBrowserDialog { Description = "MissingBrick nereye kurulsun?", UseDescriptionForTitle = true, InitialDirectory = Path.GetDirectoryName(kurulum.Klasor) ?? "" };
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            try { kurulum.KlasorSec(d.SelectedPath); yol.Text = kurulum.Klasor; } catch (Kurulum.KurHatasi e) { MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        };
+        var yer = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new(0, 0, 0, 14) }; yer.Controls.AddRange(yol, gozat);
+        _sayfalar[Sayfa.Yer] = Dizi(Yazi("MissingBrick şu klasöre kurulacak:"), yer, Yazi("Gereken yer: yaklaşık " + Math.Max(1, new FileInfo(_exe).Length >> 20) + " MB"), _masaustu, Yazi("\nBaşlamak için " + (yeni ? "Kur" : "Güncelle") + " düğmesine bas."));
         _sayfalar[Sayfa.Kuruluyor] = Dizi(Yazi("Dosyalar kopyalanıyor. Birkaç saniye sürer."), new ProgressBar { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 25, Size = new(500, 20) });
         _sayfalar[Sayfa.Son] = Dizi(_sonuc, _tailscale, _ac);
 

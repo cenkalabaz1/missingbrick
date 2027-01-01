@@ -72,6 +72,10 @@ static class Ag
         && k.NetworkInterfaceType != NetworkInterfaceType.Loopback && !(k.Description + " " + k.Name).Contains("Tailscale", StringComparison.OrdinalIgnoreCase)
         && k.GetIPProperties().GatewayAddresses.Any(g => !g.Address.Equals(IPAddress.Any)));
 
+    /// <summary>Kendi sunucumuz: bağlı Tailscale ağındaki "missingbrick" servisi. Ağın adı koda yazılmaz, Tailscale kartından okunur; başka kartın söylediği ada güvenilmez. Tailscale kapalıysa boş.</summary>
+    public static string Sunucumuz() => Sunucumuz(NetworkInterface.GetAllNetworkInterfaces().Where(k => k.OperationalStatus == OperationalStatus.Up).Select(k => (k.Description, k.GetIPProperties().DnsSuffix)));
+    internal static string Sunucumuz(IEnumerable<(string Kart, string Ek)> kartlar) => kartlar.FirstOrDefault(k => k.Kart.StartsWith("Tailscale", StringComparison.OrdinalIgnoreCase) && k.Ek.EndsWith(".ts.net", StringComparison.OrdinalIgnoreCase)).Ek is { } e ? "https://missingbrick." + e.ToLowerInvariant() : "";
+
     /// <summary>Bağlanılamamasının bu bilgisayardaki nedeni; yoksa null.</summary>
     public static string? Eksik() => !TailscaleKurulu ? BagDurum.TailscaleYok : !Internet() ? BagDurum.InternetYok : !TailscaleBagli() ? BagDurum.TailscaleKapali : null;
 }
