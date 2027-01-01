@@ -64,7 +64,7 @@
     ac(isik, veri) {
       this.d?.close(); const yap = (ad, sinif, ...ic) => { const n = document.createElement(ad); if (sinif) n.className = sinif; n.append(...ic); return n; };
       const d = this.d = yap('dialog', 'durum-pen'), kapat = yap('button', 'durum-kapat'), k = isik.getBoundingClientRect(); this.veri = veri; this.yap = yap;
-      kapat.type = 'button'; kapat.setAttribute('aria-label', 'Kapat'); kapat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; kapat.onclick = () => d.close();
+      kapat.type = 'button'; kapat.setAttribute('aria-label', 'Kapat'); kapat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>'; kapat.onclick = () => d.close();
       d.setAttribute('aria-label', 'Durum'); d.append(yap('div', 'durum-bas', yap('h2', '', 'Durum'), kapat), this.ic = yap('div'), this.alt = yap('div', 'durum-dugme'));
       d.style.setProperty('--x', Math.max(12, Math.min(k.left, innerWidth - 356)) + 'px'); d.style.setProperty('--y', k.bottom + 8 + 'px');
       d.addEventListener('close', () => { d.remove(); if (this.d === d) this.d = null; }); d.addEventListener('click', e => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });

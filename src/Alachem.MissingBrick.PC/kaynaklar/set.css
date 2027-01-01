@@ -20,7 +20,7 @@
 .parts-table > .devam { margin: 16px 0 4px; min-height: 52px; font-size: 15px; }
 .oteki-satir { display: flex; width: 100%; white-space: normal; align-items: center; justify-content: flex-start; gap: 10px; min-height: 60px; padding: 6px 8px; border-width: 0 0 1px 3px; border-left-color: var(--red); border-radius: 0; background: none; text-align: left; } .oteki-satir span { flex: 1; min-width: 0; } .oteki-satir img { border-radius: 6px; background: white; object-fit: contain; } .oteki-satir small { color: var(--muted); }
 /* ⋯ menüsü */
-.set-menu > summary { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; } .set-menu > summary::after { display: none; } .set-menu > summary svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.set-menu > summary { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; } .set-menu > summary::after { display: none; } .set-menu > summary svg { width: 22px; height: 22px; }
 .set-menu .menu-popover { max-height: 70dvh; overflow: auto; } .set-menu small { padding: 0 10px 4px; color: var(--muted); line-height: 1.4; }
 .projectbar .set-menu #deleteProject { width: auto; height: auto; min-height: 44px; padding: 0 10px; font-size: inherit; color: var(--red); } .projectbar .set-menu #deleteProject::after { display: none; }
 /* kitapçık indirme: PDF yerinde ya da Set ekle'de yuvarlak düğme */

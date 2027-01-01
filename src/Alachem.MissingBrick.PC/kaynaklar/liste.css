@@ -59,7 +59,7 @@
 .parts-table .satir-adet input { width: 64px; min-height: 44px; padding: 3px 6px; }
 .parts-table .remove { display: none; grid-column: 4; grid-row: 2; justify-self: end; min-width: 44px; min-height: 44px; padding: 0; color: var(--red); }
 .parts-table .satir.acik .remove { display: inline-flex; }
-.parts-table .remove svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.parts-table .remove svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 @container liste (min-width: 480px) {
   .parts-table .satir { grid-template-columns: 28px 44px minmax(0, 1fr) 56px 86px 32px; grid-template-areas: none; min-height: 48px; contain-intrinsic-size: auto 44px; }
@@ -167,20 +167,22 @@
 /* Ayarlar (ayarlar.js): bilgisayarda menü solda, bölüm sağda; telefonda önce menü */
 .ayar-duzen { display: grid; grid-template-columns: 288px minmax(0, 720px); justify-content: center; align-items: start; gap: 28px; padding-block: 6px 12px; }
 .ayar-menu { display: grid; gap: 10px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-2); }
-.ayar-grup { display: grid; gap: 2px; } .ayar-grup h2 { padding: 4px 8px 2px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.ayar-menu button { display: flex; justify-content: flex-start; gap: 12px; min-height: 48px; padding: 4px 10px; border-color: transparent; background: transparent; text-align: left; }
-.ayar-menu button:hover { background: var(--panel-2); }
+.ayar-grup { display: grid; gap: 2px; } .ayar-grup h2 { padding: 4px 8px 2px; font-size: 11px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.ayar-menu button { position: relative; display: flex; justify-content: flex-start; gap: 11px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border-color: transparent; background: transparent; text-align: left; }
+.ayar-menu button:hover { background: var(--raised); }
 .ayar-menu #ayarMenu { display: grid; gap: 10px; } .ayar-menu .avatar { display: grid; flex: none; place-items: center; } .ayar-menu input { width: 100%; min-height: 44px; }
 .ayar-bos { padding: 14px 8px; color: var(--muted); } .bulundu { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; } .ayar-duzen .durum-satir { color: var(--green); }
-.ayar-menu button[aria-current] { background: var(--soft); color: var(--vurgu); }
-.ayar-menu svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.ayar-menu span { display: grid; min-width: 0; line-height: 1.3; } .ayar-menu strong { font-weight: 600; }
+.ayar-menu button[aria-current] { background: var(--soft); color: var(--text); } .ayar-menu button[aria-current] svg { color: var(--vurgu); }
+.ayar-menu svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ayar-menu span { display: grid; min-width: 0; line-height: 1.3; } .ayar-menu strong { font-size: 13px; font-weight: 500; } .ayar-menu [aria-current] strong { font-weight: 600; }
+/* bilgisayarda yan menü: seçili olmayan soluk, seçilide sol vurgu çizgisi (telefonda liste, tam renk) */
+@media (min-width: 861px) { .ayar-menu nav button:not([aria-current], :hover) strong, .ayar-menu nav button:not([aria-current], :hover) svg { color: var(--muted); } .ayar-menu button[aria-current]::before { content: ""; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--vurgu); } }
 .ayar-menu small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 400; }
 .ayar-duzen .kart-izgara { display: block; padding: 0; } .ayar-duzen .kart:not(.acik) { display: none; }
 .ayar-duzen .kart { gap: 12px; } .ayar-duzen .kart-bas { margin: 0 -16px; padding: 0 16px 14px; border-bottom: 1px solid var(--line); }
 .ayar-duzen .durum-satir:empty { display: none; } #ayarGeri { display: none; }
 .satirlar { flex-direction: column; flex-wrap: nowrap; gap: 0; margin: -12px 0 -8px; }
-.satirlar button { justify-content: space-between; width: 100%; min-height: 52px; padding: 6px 2px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 500; }
+.satirlar button { justify-content: space-between; width: 100%; min-height: 52px; padding: 6px 2px; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 600; }
 .satirlar button + button { border-top: 1px solid var(--line); } .satirlar button:hover { color: var(--vurgu); }
 .satirlar button::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 6px; border: solid var(--muted); border-width: 1.7px 1.7px 0 0; transform: rotate(45deg); }
 .ayar-satir { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 56px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
@@ -191,7 +193,7 @@
   .ayar-duzen { display: block; padding-block: 0 12px; }
   .ayar-menu { padding: 0; border: 0; background: none; } .ayar-menu .ayar-kisi { min-height: 64px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-2); } .ayar-grup { gap: 0; padding: 2px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-2); }
   .ayar-grup h2 { padding: 8px 8px 2px; } .ayar-menu button { min-height: 56px; border-radius: 0; } .ayar-menu button + button { border-top: 1px solid var(--line); }
-  .ayar-menu button[aria-current] { background: transparent; color: inherit; } .ayar-menu button span { flex: 1; }
+  .ayar-menu button[aria-current] { background: transparent; color: inherit; } .ayar-menu button[aria-current] svg { color: inherit; } .ayar-menu [aria-current] strong { font-weight: 500; } .ayar-menu button span { flex: 1; }
   .ayar-menu button::after { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--muted); border-width: 1.7px 1.7px 0 0; transform: rotate(45deg); }
   .ayar-duzen:not(.bolumde) .kart-izgara, .bolumde .ayar-menu { display: none; }
   .bolumde #ayarGeri { display: inline-flex; margin-bottom: 10px; }
@@ -220,7 +222,7 @@
 /* Telefonda talimat: üstte ad ve kitapçıklar, büyük sayfa, altında sayfa düğmeleri, sonra parçalar */
 
 .kitapcik-indir { display: grid; justify-items: center; gap: 8px; margin: 0 auto; padding: 14px 28px; border-color: var(--accent); }
-.indir-logo { width: 48px; height: 48px; background: var(--vurgu); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10.5l5 5 5-5M4 20h16'/%3E%3C/svg%3E") center / contain no-repeat; }
+.indir-logo { width: 48px; height: 48px; background: var(--vurgu); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4'/%3E%3C/svg%3E") center / contain no-repeat; }
 #kitapcikYok summary { min-height: 40px; line-height: 40px; cursor: pointer; color: var(--text-2); }
 
 /* Telefonda açık set: marka satırı yok, tek başlık satırı */
@@ -252,8 +254,8 @@
 .kategoriler [aria-pressed="true"] { background: var(--soft); border-color: var(--accent); color: var(--vurgu); }
 .gorunum-sec { display: flex; flex: none; padding: 2px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); } .gorunum-sec button { display: grid; place-items: center; width: 40px; min-height: 36px; padding: 0; border-color: transparent; background: transparent; color: var(--muted); }
 .gorunum-sec [aria-pressed="true"] { background: var(--accent); color: var(--ink); } .gorunum-sec button::before { content: ""; width: 20px; height: 20px; background: currentColor; mask: var(--ikon) center / contain no-repeat; }
-.g-kart { --ikon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'/%3E%3C/svg%3E"); }
-.g-liste { --ikon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 5h4v4H4zM10 6h10v2H10zM4 11h4v4H4zM10 12h10v2H10zM4 17h4v4H4zM10 18h10v2H10z'/%3E%3C/svg%3E"); }
+.g-kart { --ikon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'/%3E%3C/svg%3E"); }
+.g-liste { --ikon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h.01M9 6h11M4 12h.01M9 12h11M4 18h.01M9 18h11'/%3E%3C/svg%3E"); }
 #libraryGrid.satirlar { grid-template-columns: 1fr; gap: 6px; }
 #libraryGrid.satirlar .library-card { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: auto auto 6px; align-items: center; column-gap: 14px; row-gap: 2px; min-height: 0; height: auto; padding: 8px 14px 8px 8px; text-align: left; }
 #libraryGrid.satirlar .library-cover { grid-area: 1 / 1 / 4 / 2; width: 84px; height: 62px; aspect-ratio: auto; margin: 0; } #libraryGrid.satirlar .library-cover img { width: 100%; height: 100%; object-fit: contain; }

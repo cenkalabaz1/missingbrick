@@ -101,7 +101,8 @@
 
   /* ---------------- onay penceresi ---------------- */
   const pencere = el('dialog', '', 'workspace-dialog sn-dialog'), baslik = el('h2'), aciklama = el('p'), form = el('form');
-  const kapat = dugme('×', 'close', () => pencere.close()), alan = el('label', '', 'sn-alan'), parola = el('input'), hata = el('p', '', 'sn-hata');
+  const kapat = dugme('', 'close', () => pencere.close()), alan = el('label', '', 'sn-alan'), parola = el('input'), hata = el('p', '', 'sn-hata');
+  kapat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>';
   const alt = el('div', '', 'setup-actions'), onayla = dugme('', 'primary', null, 'submit');
   baslik.id = 'sunucuBaslik'; kapat.setAttribute('aria-label', 'Pencereyi kapat'); pencere.setAttribute('aria-labelledby', baslik.id);
   parola.type = 'password'; parola.required = true; parola.autocomplete = 'off'; hata.setAttribute('role', 'alert');

@@ -63,7 +63,8 @@ window.MB_BRICKLAB = (() => {
   }
 
   /* ---------------- pencere ---------------- */
-  const pencere = el('dialog', '', 'workspace-dialog bl-dialog'), baslik = el('h2'), govde = el('div'), kapat = dugme('×', 'close', () => pencere.close());
+  const pencere = el('dialog', '', 'workspace-dialog bl-dialog'), baslik = el('h2'), govde = el('div'), kapat = dugme('', 'close', () => pencere.close());
+  kapat.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>';
   pencere.id = 'bricklabDialog'; baslik.id = 'bricklabBaslik'; baslik.tabIndex = -1; kapat.setAttribute('aria-label', 'Pencereyi kapat');
   pencere.setAttribute('aria-labelledby', baslik.id);
   pencere.append(baslik, kapat, govde); document.body.append(pencere);

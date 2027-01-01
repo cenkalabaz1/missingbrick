@@ -7,7 +7,7 @@
 .pc-dugmeler { display: flex; gap: 10px; margin-top: 8px; }
 .pc-serit { position: fixed; left: 50%; bottom: 40px; z-index: 910; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 10px 14px; border: 1px solid #ffc41f; border-radius: 10px; background: #171c26; color: #eef1f6; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
 .pc-serit[hidden] { display: none; }
-.pc-ekran button, .pc-serit button { padding: 7px 14px; border: 1px solid #475467; border-radius: 7px; background: transparent; color: #eef1f6; font: inherit; cursor: pointer; } .pc-ekran button { color: inherit; }
+.pc-ekran button, .pc-serit button { padding: 7px 14px; border: 1px solid #475467; border-radius: 7px; background: transparent; color: #eef1f6; font: inherit; font-weight: 600; cursor: pointer; } .pc-ekran button { color: inherit; }
 .pc-ekran button.primary, .pc-serit button.primary { border-color: #ffc41f; background: #ffc41f; color: #191300; font-weight: 600; }
 .pc-yedek-govde, .pc-yedek form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .pc-yedek-govde p, .pc-yedek h3 { margin: 0; }

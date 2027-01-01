@@ -72,7 +72,7 @@
       kart = yap('section', 'kart pc-yedek');
       const bas = yap('div', 'kart-bas'), ikon = yap('span', 'kart-ikon'), baslik = yap('div'), ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg'), yol = document.createElementNS(ns, 'path');
-      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); yol.setAttribute('d', 'M12 3v11M7.5 10l4.5 4.5 4.5-4.5M4 17v3h16v-3'); svg.append(yol); ikon.append(svg);
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); yol.setAttribute('d', 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4'); svg.append(yol); ikon.append(svg);
       baslik.append(yap('h2', '', 'Sunucu yedeği'), yap('p', 'menu-status', 'Sunucunun şifreli gece yedeği bu bilgisayara da iner.')); bas.append(ikon, baslik);
       govde = yap('div', 'pc-yedek-govde'); hata = yap('p', 'pc-yedek-hata'); hata.setAttribute('role', 'alert');
       kart.append(bas, govde, hata); izgara.append(kart);

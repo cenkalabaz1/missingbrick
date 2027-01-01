@@ -9,7 +9,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 function copSimgesi() {
   const svg = document.createElementNS(SVG, 'svg'), yol = document.createElementNS(SVG, 'path');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
-  yol.setAttribute('d', 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5');
+  yol.setAttribute('d', 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7');
   svg.append(yol);
   return svg;
 }
@@ -402,7 +402,7 @@ function satirKur(p, i, renkler, gorunen) {
   // Var / Eksik: ikinci dokunuş işareti kaldırır
   const durum = el('div', 'satir-durum'); durum.setAttribute('role', 'group'); durum.setAttribute('aria-label', `${p.id} durumu`);
   for (const [deger, yazi] of [['found', 'Var'], ['missing', 'Eksik']]) {
-    const dugme = el('button', 'durum-' + deger); dugme.type = 'button'; dugme.title = yazi; dugme.append(cizgi(deger === 'found' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M7 7l10 10M17 7L7 17'), el('span', 'sr', yazi));
+    const dugme = el('button', 'durum-' + deger); dugme.type = 'button'; dugme.title = yazi; dugme.append(cizgi(deger === 'found' ? 'm5 12 4 4L19 6' : 'm6 6 12 12M6 18 18 6'), el('span', 'sr', yazi));
     dugme.setAttribute('aria-pressed', String(p.status === deger));
     dugme.onclick = () => { durumKoy(p, p.status === deger ? 'unknown' : deger); save(); };
     durum.append(dugme);

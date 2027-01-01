@@ -8,12 +8,15 @@
   --brand: light-dark(#755600, #ffcf1f); --brand-hover: light-dark(#5c4300, #ffd94d); --brand-50: rgba(255, 207, 31, .12); --brand-100: rgba(255, 207, 31, .22); --brand-ink: light-dark(#755600, #ffd75e);
   --brand-solid: #ffcf1f; --brand-solid-hover: #ffd94d; --brand-line: rgba(255, 207, 31, .45);
   --ring: 0 0 0 4px rgba(255, 207, 31, .3);
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
   --sh-xs: none; --sh-sm: 0 1px 2px rgba(0, 0, 0, .2); --sh-lg: 0 12px 24px rgba(0, 0, 0, .3); --sh-xl: 0 24px 48px rgba(0, 0, 0, .4);
 }
 :root[data-theme="light"]:not(#_) { color-scheme: light; }
 :root[data-theme="dark"]:not(#_) { color-scheme: dark; }
-body { background: var(--bg); }
-h1, h2, .ac-brand b, .eyebrow { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+body { background: var(--bg); font-variant-numeric: tabular-nums; }
+h1, h2, .ac-brand b, .eyebrow { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif; }
+h1, h2 { font-weight: 700; letter-spacing: -.02em; }
+.ac-mark .ic, .ks-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 button.primary, .btn.primary, button.primary:hover, .btn.primary:hover { color: #191300; }
 .ac-auth { background: transparent; }
 .ac-auth-art { color: var(--text); background: var(--surface); border-right: 1px solid var(--border); }

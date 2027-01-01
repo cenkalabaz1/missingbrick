@@ -7,7 +7,7 @@
   'use strict';
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ts = v => v ? new Date(v).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
-  const IZGARA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
+  const IZGARA = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>';
 
   // ---------------------------------------------------------------- istek başlığı
   const oncekiFetch = window.fetch.bind(window);
@@ -53,7 +53,7 @@
       document.addEventListener('keydown', ev => { if (ev.key === 'Escape') m.classList.add('hidden') });
     }
     const s = m.firstElementChild; s.classList.toggle('wide', !!genis); s.onclick = null;   // önceki pencerenin tık işleyicisi kalmasın
-    s.innerHTML = `<h2>${e(baslik)}<button type="button" class="ghost icon ks-x" data-ks="kapat" aria-label="Kapat">×</button></h2>${html}`;
+    s.innerHTML = `<h2>${e(baslik)}<button type="button" class="ghost icon ks-x" data-ks="kapat" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></h2>${html}`;
     m.classList.remove('hidden'); return s;
   }
   const pencereKapat = () => document.getElementById('kisiselModal')?.classList.add('hidden');
