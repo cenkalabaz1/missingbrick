@@ -225,7 +225,26 @@ function renderLibrary() {
     button.onclick = () => setAc(project);
     libraryGrid.append(button);
   }
+  setOzetiYaz();
   renderResume();
+}
+// Aramanın yanında bütün setlerin sayıları (geniş ekranda; süzgeçten etkilenmez)
+function setOzetiYaz() {
+  let kutu = document.querySelector('#kitaplikOzet');
+  if (!kutu) { kutu = document.createElement('dl'); kutu.id = 'kitaplikOzet'; document.querySelector('.library-header').append(kutu); }
+  const setler = new Map();
+  for (const p of libraryProjects) {
+    if (p.ownerless) continue;
+    const s = setler.get(p.set_num || p.id) || { toplam: 0, var: 0, eksik: 0 }; setler.set(p.set_num || p.id, s);
+    s.toplam = Math.max(s.toplam, Number(p.inventory_total_parts) || 0); s.var += Number(p.owned_parts) || 0; s.eksik += Number(p.missing_parts) || 0;
+  }
+  const l = [...setler.values()], tamam = l.filter(s => s.toplam && s.var >= s.toplam).length, suren = l.filter(s => s.var || s.eksik).length - tamam;
+  kutu.hidden = !l.length;
+  kutu.replaceChildren(...[['Set', l.length], ['Tamam', tamam], ['Süren', suren], ['Eksik parça', l.reduce((t, s) => t + s.eksik, 0)]].map(([ad, sayi]) => {
+    const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = ad; dd.textContent = sayi.toLocaleString('tr-TR'); if (ad === 'Eksik parça' && sayi) dd.className = 'eksik';
+    div.append(dt, dd); return div;
+  }));
 }
 async function refreshProjects() {
   const result = await api('/api/projects');
@@ -327,8 +346,9 @@ window.eksiklerCiz = async () => {
       setTimeout(() => { kopya.textContent = 'Kopyala'; }, 2500);
     };
     ust.append(el('p', '', `${toplam} eksik · ${setler.length.toLocaleString('tr-TR')} set`), indir, kopya); kutu.append(liste); kok.replaceChildren(ust, kutu);
-    liste.replaceChildren(...setler.flatMap(s => {
-      const bas = el('div', 'bolum-bas'), grup = el('div', 'eksik-grup parts-table'); const sayac = el('span', 'muted', `${s.parcalar.reduce((t, p) => t + p.qty, 0).toLocaleString('tr-TR')} eksik`); sayac.setAttribute('role', 'status'); bas.append(el('h2', '', s.ad), sayac);
+    liste.replaceChildren(...setler.map(s => {
+      const kart = el('section', 'eksik-set'), bas = el('div', 'bolum-bas'), grup = el('div', 'eksik-grup parts-table'); const sayac = el('span', 'muted', `${s.parcalar.reduce((t, p) => t + p.qty, 0).toLocaleString('tr-TR')} eksik`); sayac.setAttribute('role', 'status'); const ad = el('h2', '', s.ad); if (no(s)) { const r = el('img', 'eksik-set-resim'); r.alt = ''; r.loading = 'lazy'; r.src = '/api/katalog-resim/S/0/' + encodeURIComponent(s.set_num); r.onerror = () => r.remove(); bas.append(r); ad.append(el('small', '', no(s))); }
+      bas.append(ad, sayac);
       for (const p of s.parcalar) {
         const satir = el('button', 'eksik-satir'), resim = el('span', 'satir-resim'), bilgi = el('span', 'satir-bilgi'); satir.type = 'button'; resim.append(resimKur(p, renkler));
         bilgi.append(el('b', 'part-name', p.name || p.id), el('small', '', [p.color, p.id, p.page > 0 && `sayfa ${p.page}`].filter(Boolean).join(' · ')));
@@ -336,7 +356,7 @@ window.eksiklerCiz = async () => {
         satir.onclick = async () => { const proje = libraryProjects.find(x => x.id === (p.proje || s.proje)); if (!proje) return; if (isBusy) return sayac.textContent = 'Tarama sürüyor, bitince aç'; window.sayfaAc('kutuphane'); if (projectId !== proje.id || projectView.hidden) await setAc(proje); if (projectId === proje.id && !projectView.hidden && p.page > 0) { sayfayaGit(p.page); sayfaIsaretle(true); } };
         grup.append(satir);
       }
-      return [bas, grup];
+      kart.append(bas, grup); return kart;
     }));
   } catch (error) { bos('Eksikler açılamadı: ' + error.message); }
 };

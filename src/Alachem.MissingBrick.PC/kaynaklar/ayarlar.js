@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const duzen = document.querySelector('#ayarDuzen'), menu = document.querySelector('#ayarMenu'), izgara = duzen.querySelector('.kart-izgara');
-  const GRUPLAR = [['Uygulama', ['Görünüm', 'BrickLab']], ['Destek', ['Yardım', 'Gizlilik ve yasal', 'Hakkında']], ['Diğer', ['Bağlantı', 'Katalog ve tanıma', 'Kitapçık numaraları', 'Sunucu', 'Sunucu yedeği']]];
+  const GRUPLAR = [['Uygulama', ['Görünüm', 'Bağlantı', 'Sunucu']], ['Veri', ['Katalog ve tanıma', 'Kitapçık numaraları', 'BrickLab', 'Sunucu yedeği']], ['Destek', ['Yardım', 'Gizlilik ve yasal', 'Hakkında']]];
   const YEDEK_SIMGE = { 'Kitapçık numaraları': 'M6 4h12v16H6zM9 9h6M9 13h6', BrickLab: 'M9 15l6-6M8 9l-2 2a4 4 0 0 0 6 6l1-1M16 15l2-2a4 4 0 0 0-6-6l-1 1', Sunucu: 'M4 5h16v6H4zM4 13h16v6H4zM8 8h.5M8 16h.5' };
   const el = (etiket, sinif, metin) => { const n = document.createElement(etiket); if (sinif) n.className = sinif; if (metin) n.textContent = metin; return n; };
   const adi = kart => kart.querySelector('h2').textContent.trim();
@@ -54,7 +54,7 @@
       const kutu = el('div', 'ayar-grup'); kutu.append(el('h2', '', grup));
       for (const kart of bolum) {
         const b = el('button'), yazi = el('span'); b.type = 'button'; b.dataset.bolum = adi(kart);
-        yazi.append(el('strong', '', adi(kart)), el('small', '', kart.querySelector('.menu-status')?.textContent.trim() || ''));
+        yazi.append(el('strong', '', adi(kart)), el('small', '', (kart.querySelector('.menu-status')?.textContent.trim() || '').split(/ · |\. /)[0]));
         b.append(simge(kart), yazi); b.onclick = () => ac(adi(kart)); kutu.append(b);
       }
       menu.append(kutu);

@@ -176,7 +176,7 @@ body :is(.dialog, .workspace-dialog) { max-height: 92dvh; } .destek-field textar
 }
 @media (max-height: 559px) { .sayfa[data-sayfa="kutuphane"] { overflow: auto; } body .library { flex: none; } body .library-grid { flex: none; overflow: visible; } }
 @media (min-width: 1000px) {
-  .eksik-liste > div { columns: 360px; column-gap: 16px; } /* sütunlar iç kutuda: yüksekliği sınırlı kutuda yana taşar */ .eksik-liste .bolum-bas { break-after: avoid; } .eksik-liste .bolum-bas:first-child { margin-top: 0; } body .eksik-grup { display: block; overflow: visible; box-decoration-break: clone; -webkit-box-decoration-break: clone; margin-bottom: 10px; } .eksik-satir { break-inside: avoid; }
+  .eksik-liste > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 14px; align-items: start; } body .eksik-grup { display: block; overflow: visible; box-decoration-break: clone; -webkit-box-decoration-break: clone; margin-bottom: 10px; } .eksik-satir { break-inside: avoid; }
   body .library-grid { grid-template-columns: repeat(auto-fill, minmax(max(180px, calc((100% - 98px) / 8)), 1fr)); } body #libraryGrid.satirlar { grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr)); }
   body .kategori-satir { flex-direction: row; } .library.suz-acik > :is(.kaldigin-yer, .bolum-bas:has(+ .kaldigin-yer)) { display: none; } /* süzerken yer listeye kalır */
 }
@@ -223,3 +223,17 @@ body .durum-pen .durum-kapat { display: grid; place-items: center; width: 44px; 
 .durum-pen p { margin: 12px 0 0; color: var(--muted); font-size: inherit; line-height: 1.45; }
 .durum-pen .durum-dugme { display: grid; gap: 8px; margin-top: 16px; } .durum-pen .durum-dugme button { width: 100%; min-height: 44px; margin: 0; justify-content: center; }
 @media (max-width: 699px) { dialog.durum-pen { inset: auto 0 0 0; width: 100%; max-height: 92dvh; border-radius: 18px 18px 0 0; padding-bottom: max(18px, env(safe-area-inset-bottom)); } }
+
+/* Eksikler: her set tek kart; başlıkta setin resmi, numarası ve eksik sayısı */
+.eksik-set { min-width: 0; } .eksikler .eksik-set > .bolum-bas { margin: 0; min-height: 60px; gap: 12px; padding: 8px 4px; }
+.eksik-set-resim { flex: none; width: 60px; height: 46px; object-fit: contain; padding: 3px; border-radius: 8px; background: #fff; }
+.eksikler .bolum-bas h2 { line-height: 1.3; } .eksikler .bolum-bas h2 small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+/* Setlerim: aramanın yanında bütün setlerin sayıları */
+#kitaplikOzet { display: none; }
+@media (min-width: 900px) {
+  .library-header:has(#kitaplikOzet) { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  #kitaplikOzet:not([hidden]) { display: flex; margin: 0; }
+  #kitaplikOzet > div { padding: 0 20px; border-left: 1px solid var(--line, #ffffff1f); } #kitaplikOzet > div:first-child { border: 0; } #kitaplikOzet > div:last-child { padding-right: 4px; }
+  #kitaplikOzet dt { color: var(--muted); font-size: 13px; line-height: 1.3; } #kitaplikOzet dd { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; } #kitaplikOzet .eksik { color: var(--red, #ff8589); }
+}
+.kaldigin-yer .set-durum .eksik { text-align: right; }
