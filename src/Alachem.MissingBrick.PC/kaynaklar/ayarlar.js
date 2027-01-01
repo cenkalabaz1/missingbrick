@@ -4,7 +4,7 @@
   'use strict';
   const duzen = document.querySelector('#ayarDuzen'), menu = document.querySelector('#ayarMenu'), izgara = duzen.querySelector('.kart-izgara');
   const GRUPLAR = [['Uygulama', ['Görünüm', 'Bağlantı', 'Sunucu']], ['Veri', ['Katalog ve tanıma', 'Kitapçık numaraları', 'BrickLab', 'Sunucu yedeği']], ['Destek', ['Yardım', 'Gizlilik ve yasal', 'Hakkında']]];
-  const YEDEK_SIMGE = { 'Kitapçık numaraları': 'M5 3h14v18H5zM8 7h8m-8 4h8m-8 4h5', BrickLab: 'M9 15l6-6M8 9l-2 2a4 4 0 0 0 6 6l1-1M16 15l2-2a4 4 0 0 0-6-6l-1 1', Sunucu: 'M4 3h16v18H4zM4 15h16M8 18h.01M7 6h10' };
+  const YEDEK_SIMGE = { 'Kitapçık numaraları': 'kitapcik', BrickLab: 'bricklab', Sunucu: 'sunucu' };
   const el = (etiket, sinif, metin) => { const n = document.createElement(etiket); if (sinif) n.className = sinif; if (metin) n.textContent = metin; return n; };
   const adi = kart => kart.querySelector('h2').textContent.trim();
   let secili = null;
@@ -27,8 +27,8 @@
 
   function simge(kart) {
     const hazir = kart.querySelector('.kart-ikon svg'); if (hazir) return hazir.cloneNode(true);
-    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), yol = document.createElementNS(ns, 'path');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); yol.setAttribute('d', YEDEK_SIMGE[adi(kart)] || 'M5 12h14'); svg.append(yol);
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), kullan = document.createElementNS(ns, 'use');
+    svg.setAttribute('class', 'g'); svg.setAttribute('viewBox', '0 0 64 64'); svg.setAttribute('aria-hidden', 'true'); kullan.setAttribute('href', '#g-' + (YEDEK_SIMGE[adi(kart)] || 'hakkinda')); svg.append(kullan);
     return svg;
   }
   function goster() {

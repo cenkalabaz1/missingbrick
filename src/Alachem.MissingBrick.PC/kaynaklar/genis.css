@@ -1,9 +1,5 @@
 /* Ozan (PC arayüzü): 1000 px ve üstü. Renkler yalnız studio.css değişkenlerinden. */
 @media (min-width: 1000px) {
-  /* alçak yüzen menü: içeriğe yer kalır */
-  :root { --cubuk: calc(var(--alt) + 60px); }
-  .menu button { min-height: 44px; gap: 2px; }
-
   /* ---------------- Setlerim: tek satır özet kutuları, 4-6 sütun */
   .library-header { margin-bottom: 10px; }
   
