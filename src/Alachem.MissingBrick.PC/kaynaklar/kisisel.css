@@ -49,3 +49,11 @@
 .ks-onay { align-items: flex-start; font-size: 12.5px; line-height: 1.45 }
 .ks-onay input { margin-top: 2px; flex: none }
 .ks-yasal-bag { margin-top: 16px; font-size: 12px; color: var(--text-3); text-align: center }
+.ks-auth-host h3 { margin: 4px 0 2px }
+.ks-auth-host form > button { width: 100%; justify-content: center }
+.ks-auth-host form .small { margin-bottom: 12px }
+.ks-auth-host form > [data-ks-kip="kod"] { margin-top: 10px }
+.ks-auth-host .ks-unuttum { margin-top: 6px; color: var(--brand) }
+.ks-geri { margin: 0 0 8px -8px; min-height: 40px }
+.ks-kod { text-transform: uppercase; letter-spacing: .12em }
+.ks-auth-host .msg.ok { padding: 10px 12px; border: 1px solid var(--ok-line); border-radius: 10px; background: var(--ok-bg); color: var(--ok) }

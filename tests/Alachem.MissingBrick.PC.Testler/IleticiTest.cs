@@ -65,6 +65,17 @@ public sealed class IleticiTest : IAsyncLifetime
         Assert.Equal(200, (await Al(Istek(HttpMethod.Post, "/pc/kitapcik/sil?set=42160"))).Kod); Assert.False(File.Exists(Path.Combine(k, "42160-1.pdf"))); Assert.True(File.Exists(Path.Combine(k, "4216-1.pdf")));
     }
 
+    [Fact] public async Task SifremiUnuttum_SunucuyaGecer_EskiVeKapaliSunucuAnlasilir()
+    {
+        var pi = await Pi(); string govde = ""; var kod = 200; await Iletici();
+        pi.Ozel = async c => { govde = await new StreamReader(c.Request.Body).ReadToEndAsync(); c.Response.StatusCode = kod; await c.Response.WriteAsJsonAsync(new { ok = kod == 200 }); };
+        StringContent G() => new("{\"username\":\"ada\"}", Encoding.UTF8, "application/json");
+        foreach (var y in new[] { "/api/sifre/unuttum", "/api/sifre/yenile" }) { govde = ""; Assert.Equal(200, (await Al(Istek(HttpMethod.Post, y, G()))).Kod); Assert.Equal((y, "{\"username\":\"ada\"}"), (pi.Istekler.Last().Hedef, govde)); }
+        Assert.Equal(403, (await Al(Istek(HttpMethod.Post, "/api/sifre/unuttum", G(), "https://kotu.net"))).Kod);
+        foreach (var k in new[] { 401, 404 }) { kod = k; Assert.Equal(k, (await Al(Istek(HttpMethod.Post, "/api/sifre/unuttum", G()))).Kod); }   // arayüz "Sunucunun güncellenmesi gerekiyor." der
+        await pi.DisposeAsync(); _acik.Remove(pi); var (sonKod, j) = await Al(Istek(HttpMethod.Post, "/api/sifre/unuttum", G())); Assert.Equal(502, sonKod); Assert.NotEmpty((string)j["error"]!);
+    }
+
     [Fact] public async Task CikisCerezi_Siler() { await Task.CompletedTask; Assert.Contains("expires=Thu, 01 Jan 1970", Iletici_Cevir("__Host-missingbrick_oturum=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/")); Assert.Null(MissingBrick.PC.Iletici.CerezCevir("baska=1; path=/")); }
     static string Iletici_Cevir(string s) => MissingBrick.PC.Iletici.CerezCevir(s)!;
 

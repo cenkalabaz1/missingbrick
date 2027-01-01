@@ -4,7 +4,7 @@
    SURUM değişirse yeni kayıtlar yeni sürümü onaylar (sunucudaki MissingBrickUclari.YasalSurum ile aynı olmalı). */
 (() => {
   'use strict';
-  const SURUM = '2026-12-24';
+  const SURUM = '2027-01-01';
   const SIRKET = {
     unvan: 'ALACHEM Biyoteknoloji ve Endüstriyel Limited Şirketi',
     kisa: 'ALACHEM Biyoteknoloji ve Endüstriyel Ltd. Şti.',
@@ -49,6 +49,7 @@
         ['Hesap ve profil (kullanıcı adı, ad, e-posta, telefon, tercihler)', `ALACHEM sunucusu, yalnız bu uygulamaya ayrılmış veritabanı`, 'Hesap kapatılana kadar. Kapatınca e-posta, telefon, profil ve tercihler silinir; kullanıcı adı ve ad denetim kayıtlarıyla birlikte ispat amacıyla saklanır. Projeleriniz ve PDF\'leriniz kapatmayla silinmez.'],
         ['Oturumlar (anahtar özeti, IP, tarayıcı)', 'Aynı', '12 saat ("girişi hatırla" seçilirse 30 gün); 2 saat hareketsizlikte sona erer (hatırlanan oturum hariç).'],
         ['Giriş denemeleri', 'Aynı', '1 gün.'],
+        ['Şifre yenileme istekleri (kodun kendisi yazılmaz)', 'Aynı', 'Hesap kapatılana kadar.'],
         ['Denetim kaydı ve yasal metin onayı', 'Aynı', 'Güvenlik ve ispat amacıyla zamanaşımı süreleri boyunca.'],
         ['Veritabanı yedekleri', 'Sunucu diski, erişimi kısıtlı yedek klasörü', 'Yönetici silene kadar.'],
       ],
@@ -70,7 +71,7 @@
       kisiler: 'uygulamayı kullanan bireysel kullanıcılar',
       basvuru: 'uygulama içinden <b>Ayarlar → Destek → Geliştiriciye haber ver</b> yoluyla',
       veriler: [
-        '<b>Koleksiyon verisi:</b> proje adı, set kodu, dosya adı, parça listesi, Var/Yok işaretleriniz. Projelerinizi yalnız siz görürsünüz; sahibi kayıtlı olmayan eski projeleri yönetici görür ve bir hesaba verir.',
+        '<b>Koleksiyon verisi:</b> proje adı, set kodu, dosya adı, parça listesi, Var/Yok işaretleriniz. Öbür kullanıcılar projelerinizi görmez; sunucuyu işleten sistem yöneticisi bakım için kayıtları görebilir, şifreler görülemez. Sahibi kayıtlı olmayan eski projeleri yönetici görür ve bir hesaba verir.',
         '<b>Hesaptaki çalışma alanı tercihleri:</b> tema, satır yoğunluğu ve tanıtım adımlarının görüldüğü; başka cihazda giriş yaptığınızda aynı görünüm uygulanır.',
         '<b>Destek verisi:</b> hata bildirimlerinde yazdıklarınız.',
       ],

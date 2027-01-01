@@ -69,8 +69,20 @@
     const y = window.KISISEL_TANIT?.yasal; if (!y?.adres) return '';
     return `<p class="ks-yasal-bag"><a href="${e(y.adres)}#kvkk" data-ks-yasal="kvkk">KVKK aydınlatma metni</a> · <a href="${e(y.adres)}#kosullar" data-ks-yasal="kosullar">Kullanım koşulları</a> · <a href="${e(y.adres)}#gizlilik" data-ks-yasal="gizlilik">Gizlilik ve çerezler</a></p>`;
   }
+  // Şifremi unuttum: e-posta yok. İstek yöneticiye gider, verdiği kodla yeni şifre konur.
+  const SIFRE_FORMU = {
+    unuttum: `<form data-ks-form="unuttum"><h3>Şifremi unuttum</h3><p class="small">Kullanıcı adını yaz. İsteğin yöneticiye gider, o da sana bir kod verir. Setlerin silinmez.</p>
+      <label>Kullanıcı adı<input name="username" required maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <button class="primary">İstek gönder</button><p class="msg" role="status"></p><button type="button" data-ks-kip="kod">Kodum var</button></form>`,
+    kod: `<form data-ks-form="kod"><h3>Yeni şifreni koy</h3><p class="small">Yöneticinin verdiği kodu yaz. Kod 30 dakika geçerlidir ve bir kez kullanılır.</p>
+      <label>Kullanıcı adı<input name="username" required maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Kod<input name="code" class="ks-kod" required maxlength="20" pattern="[\\s\\-]*([2-9A-HJ-NP-Za-hj-np-z][\\s\\-]*){8}" title="8 harf ve rakam, örnek: ABCD-2345" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label>
+      <label>Yeni şifre<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="En az 12 karakter"></label>
+      <label>Yeni şifre (tekrar)<input name="again" type="password" required maxlength="256" autocomplete="new-password"></label>
+      <button class="primary">Şifreyi değiştir</button><p class="msg" role="status"></p></form>`,
+  };
   function formHtml(kip) {
-    return kip === 'kayit'
+    return SIFRE_FORMU[kip] || (kip === 'kayit'
       ? `<form data-ks-form="kayit"><label>Ad soyad<input name="name" required maxlength="100" autocomplete="name"></label>
          <label>Kullanıcı adı<input name="username" required pattern="[a-z0-9_.@+\\-]{3,100}" autocomplete="username" title="küçük harf, rakam, . _ @ + -"></label>
          <div class="ks-grid2"><label>E-posta<input name="email" type="email" maxlength="200" autocomplete="email"></label><label>Telefon<input name="phone" maxlength="40" autocomplete="tel"></label></div>
@@ -80,9 +92,10 @@
       : `<form data-ks-form="giris"><label>Kullanıcı adı<input name="username" required autocomplete="username" autofocus></label>
          <label>Parola<input name="password" type="password" required autocomplete="current-password"></label>
          <label class="ks-hatirla"><input type="checkbox" name="remember" ${hatirlaOku() === '0' ? '' : 'checked'}> Beni hatırla</label>
-         <button class="primary">Giriş yap</button><p class="msg"></p></form>`;
+         <button class="primary">Giriş yap</button><p class="msg" role="status"></p><button type="button" class="ghost ks-unuttum" data-ks-kip="unuttum">Şifremi unuttum</button></form>`);
   }
   function sekmeler(kip) {
+    if (SIFRE_FORMU[kip]) return `<button type="button" class="ghost ks-geri" data-ks-kip="${kip === 'kod' ? 'unuttum' : 'giris'}">← Geri</button>`;
     return `<div class="ac-tabs"><button type="button" class="${kip === 'giris' ? 'on' : ''}" data-ks-kip="giris">Giriş</button><button type="button" class="${kip === 'kayit' ? 'on' : ''}" data-ks-kip="kayit">Kayıt ol</button></div>`;
   }
   // "Girişi hatırla": kutu baştan işaretli, soru sorulmaz; kaldırılırsa bu seçim bu bilgisayarda saklanır.
@@ -95,16 +108,36 @@
   function pencereOturumuYaz() { try { sessionStorage.setItem(pencereAnahtar(), '1') } catch (_) { } }
   async function formGonder(f) {
     const msg = f.querySelector('.msg'); msg.className = 'msg'; msg.textContent = '';
-    const d = Object.fromEntries(new FormData(f));
+    const d = Object.fromEntries(new FormData(f)), dugme = f.querySelector('button.primary');
+    if (dugme.disabled) return; dugme.disabled = true;
     try {
+      if (f.dataset.ksForm === 'unuttum') { await sifre('unuttum', { username: d.username }); msg.className = 'msg ok'; msg.textContent = 'İsteğin yöneticiye gitti. Sana 8 haneli bir kod verecek.'; return }
+      if (f.dataset.ksForm === 'kod') {
+        if (d.password !== d.again) { msg.textContent = 'Yeni şifreler aynı değil.'; return }
+        await sifre('yenile', { username: d.username, code: d.code, password: d.password });
+        const m = kipAc(f.closest('.ks-auth-host'), 'giris').querySelector('.msg'); m.className = 'msg ok'; m.textContent = 'Şifren değişti. Yeni şifrenle gir.'; return
+      }
       if (f.dataset.ksForm === 'giris') {
         const hatirla = !!f.querySelector('[name=remember]')?.checked; hatirlaYaz(hatirla ? '1' : '0');
         await api('/api/hesap/giris', { username: d.username, password: d.password, remember: hatirla }); pencereOturumuYaz(); location.reload(); return
       }
+      // Sunucu daha eskiyse onun istediği metin sürümü gider, yoksa kayıt kapanırdı
+      if (d.consent && durum?.legal && durum.legal < d.consent) d.consent = durum.legal;
       const r = await api('/api/hesap/kayit', d);
       if (r.status === 'etkin') { pencereOturumuYaz(); location.reload(); return }
       msg.className = 'msg ok'; msg.textContent = 'Kaydınız alındı; şimdi giriş yapabilirsiniz.'; f.reset();
-    } catch (err) { msg.textContent = err.message }
+    } catch (err) { msg.textContent = err.durum ? err.message : 'Sunucuya ulaşılamıyor. Biraz sonra yeniden dene.' }
+    finally { dugme.disabled = false }
+  }
+  /** Eski sunucu bu uçları bilmez. */
+  async function sifre(yol, govde) { try { await api('/api/sifre/' + yol, govde) } catch (err) { if ([401, 404, 405].includes(err.durum)) err.message = 'Sunucunun güncellenmesi gerekiyor.'; throw err } }
+  /** Giriş kutusunda başka forma geçer; yazılan kullanıcı adı kalır. */
+  function kipAc(kap, kip) {
+    const ad = kap.querySelector('[name=username]')?.value || '';
+    kap.innerHTML = sekmeler(kip) + formHtml(kip);
+    const k = kap.querySelector('[name=username]'); k.value = ad;
+    if (matchMedia('(pointer: fine)').matches) (ad && kap.querySelector('[name=code], [name=password]') || kap.querySelector('input')).focus();
+    return kap;
   }
   document.addEventListener('submit', ev => { const f = ev.target.closest('[data-ks-form]'); if (f) { ev.preventDefault(); formGonder(f) } });
   // Yasal metin bağlantıları: uygulamadan çıkmadan, üstte açılan pencerede (onay kutusu da işaretlenmez).
@@ -115,7 +148,7 @@
   }, true);
   document.addEventListener('click', ev => {
     const k = ev.target.closest('[data-ks-kip]');
-    if (k) { const kap = k.closest('.ks-auth-host'); kap.innerHTML = sekmeler(k.dataset.ksKip) + formHtml(k.dataset.ksKip); return }
+    if (k) kipAc(k.closest('.ks-auth-host'), k.dataset.ksKip);
   });
 
   function kapiGoster(kip = 'giris') {
