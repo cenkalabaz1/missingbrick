@@ -136,7 +136,7 @@ sealed class Kurulum(KurYerleri yer, int kapi)
             if (veriDe && Directory.Exists(yer.Veri))
             {
                 // Yalnız bu uygulamanın yazdıkları; klasörde başka dosya varsa klasörle birlikte kalır
-                foreach (var a in new[] { "pencere", "uygulama", "guncelleme" }) if (Path.Combine(yer.Veri, a) is var p && Directory.Exists(p)) KlasoruSil(p);
+                foreach (var a in new[] { "pencere", "uygulama", "guncelleme", "kopya" }) if (Path.Combine(yer.Veri, a) is var p && Directory.Exists(p)) KlasoruSil(p);
                 foreach (var d in new[] { "ayar.json", "ayar.json.yeni", "gunluk.log", "gunluk.log.eski", "yedek.json", "yedek.json.yeni", "pencere.json", "pencere.json.yeni" }) File.Delete(Path.Combine(yer.Veri, d));
                 BosKlasoruSil(yer.Veri);
             }

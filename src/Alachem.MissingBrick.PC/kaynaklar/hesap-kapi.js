@@ -35,6 +35,7 @@
     const ac = document.getElementById('hesapOpen'), cik = document.getElementById('hesapCikis');
     if (ac) ac.onclick = () => { if (window.sayfaAc && matchMedia('(max-width: 999px)').matches) window.sayfaAc('ayarlar'); else location.href = '/hesap.html'; };
     if (cik) cik.onclick = async () => {
+      if (!await window.MB_PC.cikisSor()) return;
       try { await fetch('/api/hesap/cikis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) { }
       location.replace('/giris.html');
     };

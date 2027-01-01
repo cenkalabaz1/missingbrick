@@ -51,6 +51,8 @@ sealed record PcAyar(string Kok, int Kapi, Uri? Hedef, bool Gelistirme = false, 
     public string Profil => Path.Combine(Kok, "pencere", HedefIzi);
     /// <summary>WebView2 penceresinin klasörü. Edge penceresininkinden (Profil) ayrıdır: ikisi aynı klasörü açamaz.</summary>
     public string WebProfil => Path.Combine(Kok, "uygulama", HedefIzi);
+    /// <summary>Sunucudaki verinin bu bilgisayardaki kopyası (Kopya.cs).</summary>
+    public string Kopya => Path.Combine(Kok, "kopya", HedefIzi);
     string HedefIzi => Hedef is null ? "yok" : Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(SunucuAdresi.Yaz(Hedef))))[..12];
 
     /// <summary>Ayar bozuk ya da adres kurala uymuyorsa Hedef null döner; adres sorulur, başka adrese gidilmez.</summary>

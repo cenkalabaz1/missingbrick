@@ -81,7 +81,7 @@
   $('#durumSunucu').addEventListener('click', ev => durumPen.ac(ev.currentTarget, () => {
     const d = $('#durumSunucu').dataset.d, yok = d === 'kirmizi';
     return { satir: [['Sunucu', yok ? 'Ulaşılamıyor' : d === 'yesil' ? 'Bağlı' : 'Bağlanıyor'], ['Adres', $('#baglantiAdres').textContent], ['Katalog', katalogYazi], ['Son bağlantı', sonBag ? sonBag.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'Henüz yok']],
-      not: yok ? [$('#durumSunucu').title, 'Bağlantı gelince ışık kendiliğinden yeşile döner.'] : [],
+      not: yok ? [$('#durumSunucu').title, pcSon ? 'Setlerin bu bilgisayardaki kopyadan açılıyor. İşaretlediklerin bağlantı gelince kendiliğinden gönderilir.' : 'Bağlantı gelince ışık kendiliğinden yeşile döner.'] : [],
       dugme: [...(pcSon ? [['Sunucu adresini değiştir', window.MB_PC.adresSor]] : []), ['Yeniden dene', durumYenile, true]] };
   }));
   window.durumYenile = durumYenile;

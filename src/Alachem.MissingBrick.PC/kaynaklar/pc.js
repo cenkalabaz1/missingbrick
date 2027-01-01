@@ -13,6 +13,8 @@
   }
   // PC programındaysa bağlantı durumu, tarayıcıdaysa null
   const durum = () => iste('/pc/durum').then(d => d?.durum ? d : null).catch(() => null);
+  // Parolayı sunucu denetler: sunucu yokken çıkan, bağlantı gelene kadar geri giremez
+  const cikisSor = async () => { const d = await durum(); return !d || d.bagli || confirm('Sunucuya şu an ulaşılamıyor.\n\nÇıkarsan sunucu açılana kadar geri giremezsin ve setlerin bu bilgisayarda açılmaz. Yine de çıkılsın mı?'); };
   const adresSor = () => iste('/pc/ayar', true).catch(() => { });
 
   // ---------------------------------------------------------------- sunucu yok ekranı
@@ -21,7 +23,7 @@
     if (ekran) return;
     ekran = yap('section', 'pc-ekran'); ekran.setAttribute('role', 'status');
     const yazi = yap('p', '', ileti || 'Sunucuya ulaşılamıyor.'), dugmeler = yap('div', 'pc-dugmeler');
-    const dene = async () => { try { await iste('/api/hesap/durum'); location.reload(); } catch (e) { const d = await durum(); yazi.textContent = d && !d.bagli ? d.ileti : e.message; } };
+    const dene = async () => { try { if ((await fetch('/api/hesap/durum', { cache: 'no-store' })).headers.get('X-Kopya')) throw Error('Sunucuya ulaşılamıyor.'); await iste('/api/hesap/durum'); location.reload(); } catch (e) { const d = await durum(); yazi.textContent = d && !d.bagli ? d.ileti : e.message; } };
     ekran.append(yap('i', 'pc-isik'), yap('h1', '', 'Sunucu bağlantısı yok'), yazi, yap('small', '', 'Bağlantı gelince kendiliğinden devam edilir.'), dugmeler);
     dugmeler.append(dugme('Yeniden dene', dene, true)); document.body.append(ekran);
     const d = await durum(); if (d) { if (!d.bagli) yazi.textContent = d.ileti; dugmeler.append(dugme('Sunucu adresi', adresSor)); }
@@ -124,5 +126,5 @@
   }
   yedekKur();
 
-  window.MB_PC = { durum, adresSor, baglantiYok, guncelle, guncellemeAc, get guncelleme() { return son; } };
+  window.MB_PC = { durum, adresSor, cikisSor, baglantiYok, guncelle, guncellemeAc, get guncelleme() { return son; } };
 })();

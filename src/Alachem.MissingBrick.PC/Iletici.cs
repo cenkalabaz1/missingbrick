@@ -22,7 +22,7 @@ namespace MissingBrick.PC;
 ///   GET  /pc/durum   {durum, ileti, bagli, hedef, surum, sunucuSurum}; durum kodları BagDurum'da
 ///   POST /pc/ayar    bu bilgisayarda adres penceresini açar (adres istekten alınmaz)
 ///   /pc/yedek, /pc/guncelleme, /pc/kitapcik   YedekUclari.cs, GuncelleUclari.cs, Kitapcik.cs
-/// Bağlantı hatasında uçlar 502 ve {error, kod} verir; kod BagDurum'dakidir.
+/// Bağlantı hatasında uçlar 502 ve {error, kod} verir; kod BagDurum'dakidir. Okunan set verisi bu bilgisayardaki kopyadan gelir (Kopya.cs, X-Kopya: 1).
 /// </summary>
 sealed partial class Iletici : IAsyncDisposable
 {
@@ -72,7 +72,7 @@ sealed partial class Iletici : IAsyncDisposable
 
     public Iletici(PcAyar ayar, Baglanti bag, Gunluk gunluk, Action? ayarAc = null, Yedek? yedek = null, Guncelleyici? guncelle = null)
     {
-        (_ayar, _bag, _gunluk, _ayarAc, _yedek, _guncelle) = (ayar, bag, gunluk, ayarAc, yedek, guncelle); _host = "localhost:" + ayar.Kapi; _koken = "http://" + _host;
+        (_ayar, _bag, _gunluk, _ayarAc, _yedek, _guncelle) = (ayar, bag, gunluk, ayarAc, yedek, guncelle); _host = "localhost:" + ayar.Kapi; _koken = "http://" + _host; _kopya = new(ayar.Kopya);
         var b = WebApplication.CreateEmptyBuilder(new());
         b.WebHost.UseKestrelCore().ConfigureKestrel(o =>
         {
@@ -115,7 +115,10 @@ sealed partial class Iletici : IAsyncDisposable
     }
     Task BaglantiHatasi(HttpContext c, string kod)
     {
-        _gunluk.Yaz("bağlantı " + kod); return Hata(c, 502, _bag.Durum(kod).Ileti, kod);
+        _gunluk.Yaz("bağlantı " + kod); if (kod != BagDurum.AdresYok) Koptu(kod);
+        // Sunucu yokken çıkış: çerez burada silinir, bağlantı gelince kendiliğinden girilmesin
+        if (c.Request.Path == "/api/hesap/cikis") c.Response.Headers.Append("Set-Cookie", CerezCevir($"{UzakCerez}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/"));
+        return Hata(c, 502, _bag.Durum(kod).Ileti, kod);
     }
 
     async Task Isle(HttpContext c)
@@ -155,7 +158,10 @@ sealed partial class Iletici : IAsyncDisposable
         }
         if (q.ContentLength > sinir) { await Hata(c, 413, "Gönderilen veri çok büyük."); return; }
         if (_ayar.Hedef is null) { await BaglantiHatasi(c, BagDurum.AdresYok); return; }
-        await Ilet(c, new Uri(SunucuAdresi.Yaz(_ayar.Hedef) + yol + sorgu));
+        if (_kopuk is not null && await KopyaVer(c, yol, sorgu)) return;
+        // Çıkışta kopya hemen gider, sunucuya ulaşılamasa da
+        if (yol == "/api/hesap/cikis") { _kopya.Sil(); _sonOturum = null; }
+        await Ilet(c, new Uri(SunucuAdresi.Yaz(_ayar.Hedef) + yol + sorgu), yol, sorgu);
     }
 
     async Task Durum(HttpContext c)
@@ -190,34 +196,43 @@ sealed partial class Iletici : IAsyncDisposable
         public override void Write(byte[] b, int bas, int adet) => throw new NotSupportedException();
     }
 
-    async Task Ilet(HttpContext c, Uri adres)
+    /// <summary>Sunucuya giden istek: sürüm ve oturum. Sunucu https'te __Host- adını, bu bilgisayardaysa düz adı okur; ikisi de gider, öbür çerezler gitmez.</summary>
+    static HttpRequestMessage Istek(HttpMethod yontem, Uri adres, string? oturum)
     {
-        var q = c.Request; var y = c.Response; var sinir = _bag.Sinir;
+        var m = new HttpRequestMessage(yontem, adres) { Version = HttpVersion.Version11, VersionPolicy = HttpVersionPolicy.RequestVersionExact };
+        m.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin"); m.Headers.TryAddWithoutValidation("X-MissingBrick-Surum", Surum.Bu); m.Headers.TryAddWithoutValidation("Accept-Encoding", "identity");
+        if (oturum is not null) m.Headers.TryAddWithoutValidation("Cookie", $"{UzakCerez}={oturum}; {Cerez}={oturum}");
+        return m;
+    }
+
+    async Task Ilet(HttpContext c, Uri adres, string yol, string sorgu)
+    {
+        var q = c.Request; var y = c.Response; var sinir = _bag.Sinir; var oturum = Oturum(q);
         // İstemci giderse, süre dolarsa ya da uygulama kapanırsa iki yan birlikte kapanır
         using var sure = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted, _app.Lifetime.ApplicationStopping); sure.CancelAfter(sinir.Hareketsiz);
         try
         {
-            using var m = new HttpRequestMessage(new HttpMethod(q.Method), adres) { Version = HttpVersion.Version11, VersionPolicy = HttpVersionPolicy.RequestVersionExact };
+            using var m = Istek(new HttpMethod(q.Method), adres, oturum);
             foreach (var ad in IstekBasliklari) if (q.Headers[ad] is { Count: 1 } d) m.Headers.TryAddWithoutValidation(ad, d.ToString());
             // Köken yukarıda denetlendi, şimdi hedefin adına çevrilir. Gelen vekil, Tailscale ve yetki başlıkları hiç alınmaz.
             if (q.Headers.Origin.Count > 0) m.Headers.TryAddWithoutValidation("Origin", SunucuAdresi.Yaz(_ayar.Hedef!));
-            m.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin");
-            m.Headers.TryAddWithoutValidation("X-MissingBrick-Surum", Surum.Bu);
-            m.Headers.TryAddWithoutValidation("Accept-Encoding", "identity");
-            // Sunucu https'te __Host- adını, bu bilgisayardaysa düz adı okur; ikisi de gider, öbür çerezler gitmez
-            if (Oturum(q) is { } oturum) m.Headers.TryAddWithoutValidation("Cookie", $"{UzakCerez}={oturum}; {Cerez}={oturum}");
             if (c.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true)
             {
                 m.Content = new StreamContent(new Gelen(q.Body, () => sure.CancelAfter(sinir.Hareketsiz)));
                 if (q.ContentLength is { } boy) m.Content.Headers.ContentLength = boy;
                 if (q.ContentType is { } tur) m.Content.Headers.TryAddWithoutValidation("Content-Type", tur);
             }
+            // Kopyası olan açılış sorusu ve kopukken okuma, bağlantı süresinin dolmasını beklemez
+            var tut = oturum is not null && HttpMethods.IsGet(q.Method) && Kopya.Tutulur(yol);
+            if (HttpMethods.IsGet(q.Method) && (_kopuk is not null || tut && yol == "/api/hesap/durum" && _kopya.Benim(oturum))) sure.CancelAfter(TimeSpan.FromSeconds(4));
             using var r = await _bag.Istemci.SendAsync(m, sure.Token);
             var kod = (int)r.StatusCode;
-            if (Baglanti.ArkaKapali(r)) { await BaglantiHatasi(c, BagDurum.SunucuKapali); return; }
+            if (Baglanti.ArkaKapali(r)) { Koptu(BagDurum.SunucuKapali); if (!await KopyaVer(c, yol, sorgu)) await BaglantiHatasi(c, BagDurum.SunucuKapali); return; }
             // Sunucu hiç yönlendirmez ve sıkıştırma istenmedi: ikisi de başka bir sunucuya işaret eder
             if (kod is < 200 or >= 300 and < 400 || r.Content.Headers.ContentEncoding.Any(x => x != "identity") || r.Content.Headers.ContentLength > sinir.Yanit) { await BaglantiHatasi(c, BagDurum.SunucuDegil); return; }
 
+            Geldi(); if (kod < 300 && !HttpMethods.IsGet(q.Method) && !HttpMethods.IsHead(q.Method)) EsitleSonra(3000);
+            if (tut && kod == 200 && Kopya.Proje(yol, sorgu) is { } acik) _sonProje = acik;
             y.StatusCode = kod;
             var b = r.Content.Headers;
             if (b.TryGetValues("Content-Type", out var ct)) y.ContentType = ct.First();
@@ -232,15 +247,17 @@ sealed partial class Iletici : IAsyncDisposable
             // Canlı bağlantıda ilk olay gecikebilir; başlıklar hemen gitsin
             await y.StartAsync(sure.Token); if (canli) await y.Body.FlushAsync(sure.Token);
             await using var g = await r.Content.ReadAsStreamAsync(sure.Token);
-            var p = ArrayPool<byte>.Shared.Rent(65536); long toplam = 0;
+            var p = ArrayPool<byte>.Shared.Rent(65536); long toplam = 0; using var kopya = tut && kod == 200 ? new MemoryStream() : null;
             try
             {
                 sure.CancelAfter(bekle);
                 for (int n; (n = await g.ReadAsync(p, sure.Token)) > 0; sure.CancelAfter(bekle))
                 {
                     if ((toplam += n) > sinir.Yanit) throw new IOException("Yanıt çok büyük");
+                    if (toplam <= 30 << 20) kopya?.Write(p, 0, n);
                     await y.Body.WriteAsync(p.AsMemory(0, n), sure.Token);
                 }
+                if (kopya is not null && kopya.Length == toplam) Gelen200(yol, sorgu, y.ContentType ?? "application/json", kopya.GetBuffer().AsSpan(0, (int)kopya.Length), oturum!);
             }
             finally { ArrayPool<byte>.Shared.Return(p); }
         }
@@ -251,7 +268,7 @@ sealed partial class Iletici : IAsyncDisposable
             if (y.HasStarted) { _gunluk.Yaz("yanıt yarıda kaldı"); c.Abort(); return; }
             y.Headers.Remove("Set-Cookie"); y.Headers.ContentLength = null;
             if (Govde(e) is { } kotu) { await Hata(c, kotu.StatusCode, kotu.StatusCode == 413 ? "Gönderilen veri çok büyük." : "İstek okunamadı."); return; }
-            await BaglantiHatasi(c, _bag.Neden(e));
+            var neden = _bag.Neden(e); Koptu(neden); if (!await KopyaVer(c, yol, sorgu)) await BaglantiHatasi(c, neden);
         }
     }
 

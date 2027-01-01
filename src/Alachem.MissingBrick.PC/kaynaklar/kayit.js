@@ -98,7 +98,7 @@ window.MB_KAYIT = (() => {
     k.surec = is;
     is.catch(hata => {
       if (hata instanceof Degisti) return;
-      if (d === k) { taslakYaz(k, farkAl(k)); yaz('Kaydedilemedi: ' + hata.message); }
+      if (d === k) { taslakYaz(k, farkAl(k)); yaz(hata.yeniden ? 'Bu cihazda duruyor; bağlantı gelince gönderilir.' : 'Kaydedilemedi: ' + hata.message); }
       if (hata.yeniden && d === k) k.sayac = setTimeout(() => kaydet(), Math.min(30000, 3000 * 2 ** k.deneme++));
     });
     return is;
@@ -152,7 +152,7 @@ window.MB_KAYIT = (() => {
     if (document.hidden) { akis?.close(); akis = null; return; }
     if (akis) return;
     akis = new EventSource('/api/akis');
-    akis.onopen = degisti; akis.onmessage = degisti;
+    akis.onopen = olay => { degisti(olay); bekleyenler(); }; akis.onmessage = degisti;
     akis.onerror = () => { if (akis?.readyState === 2) { akis.close(); akis = null; setTimeout(dinle, 15000); } };
   }
   function degisti(olay) {
@@ -169,6 +169,21 @@ window.MB_KAYIT = (() => {
   window.addEventListener('load', dinle);
   window.addEventListener('online', () => { if (d) kaydet(); });
   window.addEventListener('beforeunload', olay => { if (d && (d.bekleyen || farkAl(d).length)) olay.preventDefault(); });
+
+  /** Sunucu yokken kapatılmış setlerde bekleyen değişiklikler, set açılmadan gönderilir. Çakışan varsa dokunulmaz: set açılınca kullanıcı seçer. */
+  let bekleyenSurec = null;
+  function bekleyenler() { return bekleyenSurec ||= bekleyenGonder().catch(() => {}).finally(() => { bekleyenSurec = null; }); }
+  async function bekleyenGonder() {
+    const bas = taslakAdi('');
+    for (const ad of Object.keys(localStorage).filter(a => a.startsWith(bas))) {
+      const proje = ad.slice(bas.length), taslak = taslakOku(proje); if (!taslak.length || d?.proje === proje) continue;
+      const r = await fetch('/api/projects/' + proje); if (r.headers.get('X-Kopya')) return; if (!r.ok) continue;
+      const satirlar = (await r.json()).parts, sunucu = M.harita(satirlar); if (M.taslakUygula(satirlar, taslak).length) continue;
+      const isler = M.fark(proje, sunucu, satirlar); if (d?.proje === proje) continue;
+      if (isler.length) try { await gonder(JSON.stringify({ istek: M.yeniNo(), isler })); } catch (hata) { if (hata.yeniden) return; continue; }
+      if (d?.proje !== proje) localStorage.removeItem(ad);
+    }
+  }
 
   /** Projeden çıkmadan önce: kaydetmeyi dener; olmazsa taslak bu tarayıcıda kalır. Taslak da yazılamıyorsa hata verir. */
   async function bitir() {

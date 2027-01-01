@@ -24,7 +24,7 @@
   async function api(yol, govde) {
     const r = await fetch(yol, govde === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) });
     let x = {}; try { x = await r.json() } catch (_) { }
-    if (!r.ok) throw Error(x.error || 'Hata ' + r.status);
+    if (!r.ok) throw Object.assign(Error(x.error || 'Hata ' + r.status), { durum: r.status });
     return x;
   }
   const bildir = (m, tur = 'bilgi') => window.alachemBildir ? window.alachemBildir(m, tur, tur === 'bilgi' ? 3500 : 8000) : alert(m);
@@ -215,7 +215,7 @@
       else if (ne === 'kapat-ac') kapatAc();
       else if (ne === 'hesaplar') { b.closest('details')?.removeAttribute('open'); await hesaplarAc() }
       else if (ne === 'denetim') { b.closest('details')?.removeAttribute('open'); await denetimAc() }
-      else if (ne === 'cikis') { await api('/api/hesap/cikis', {}); location.reload() }
+      else if (ne === 'cikis') { if (!await window.MB_PC.cikisSor()) return; try { await api('/api/hesap/cikis', {}) } catch (err) { if (![502, 503, 504].includes(err.durum)) throw err } location.reload() }
     } catch (err) { bildir(err.message, 'hata') }
   });
 
