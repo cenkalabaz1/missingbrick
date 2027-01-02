@@ -230,8 +230,8 @@
     });
   }
   function kapatAc() {
-    const s = pencere('Hesabımı sil', `<form><p>Hesabınız, kişisel bilgileriniz, projeleriniz, parça listeleriniz ve yalnız sizin kullandığınız PDF’ler kalıcı olarak silinir.</p><p><b>Bu işlem geri alınamaz.</b> Saklamak istediğiniz varsa önce verilerinizi indirin. Yedeklerdeki kopya, yedeğin süresi dolunca silinir.</p>
-      <label>Parolanız<input name="password" type="password" required autocomplete="current-password"></label><div class="actions"><button class="danger">Hesabımı kalıcı sil</button></div></form>`);
+    const s = pencere('Hesabımı sil', `<form><p>Hesabınız hemen kapanır. Kişisel bilgileriniz, projeleriniz, parça listeleriniz ve yalnız sizin kullandığınız PDF’ler 30 gün sonra kalıcı olarak silinir.</p><p><b>Bu sürede giriş yaparsanız silme iptal olur.</b> Saklamak istediğiniz varsa önce verilerinizi indirin. Yedeklerdeki kopya, yedeğin süresi dolunca silinir.</p>
+      <label>Parolanız<input name="password" type="password" required autocomplete="current-password"></label><div class="actions"><button class="danger">Hesabımı sil</button></div></form>`);
     s.querySelector('form').addEventListener('submit', async ev => { ev.preventDefault(); try { await api('/api/hesap/kapat', Object.fromEntries(new FormData(ev.target))); location.reload() } catch (err) { bildir(err.message, 'hata') } });
   }
   async function oturumlarAc() {

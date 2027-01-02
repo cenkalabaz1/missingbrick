@@ -45,11 +45,11 @@
         '<b>İşlem güvenliği:</b> IP adresi, tarayıcı bilgisi, oturum açılış ve son kullanım zamanı, denetim kaydı (giriş, kayıt, yasal metin onayı, hesap işlemleri).',
       ],
       envanter: [
-        ['Hesap ve profil (kullanıcı adı, ad, e-posta, telefon, tercihler)', `ALACHEM sunucusu, yalnız bu uygulamaya ayrılmış veritabanı`, 'Siz hesabınızı silene kadar. Silince hesap, oturumlar, denetim kayıtları ve bütün uygulama verisi kalıcı olarak silinir.'],
+        ['Hesap ve profil (kullanıcı adı, ad, e-posta, telefon, tercihler)', `ALACHEM sunucusu, yalnız bu uygulamaya ayrılmış veritabanı`, 'Siz hesabınızı silene kadar. Silme isteğinizle hesap hemen kapanır ve 30 gün bekler; bu sürede giriş yaparsanız silme iptal olur. Süre dolunca hesap, oturumlar, denetim kayıtları ve bütün uygulama verisi kalıcı olarak silinir.'],
         ['Oturumlar (anahtar özeti, IP, tarayıcı)', 'Aynı', '12 saat ("girişi hatırla" seçilirse 30 gün); 2 saat hareketsizlikte sona erer (hatırlanan oturum hariç). Kaydı, bittikten 30 gün sonra silinir.'],
         ['Giriş denemeleri', 'Aynı', '1 gün.'],
         ['Şifre yenileme istekleri (kodun kendisi yazılmaz)', 'Aynı', '30 gün.'],
-        ['Denetim kaydı ve yasal metin onayı', 'Aynı', '2 yıl; hesabınızı silerseniz hemen.'],
+        ['Denetim kaydı ve yasal metin onayı', 'Aynı', '2 yıl; hesabınız silinince o da silinir.'],
         ['Veritabanı yedekleri', 'Sunucu diski, erişimi kısıtlı yedek klasörü', 'Sunucuda en çok 3 ay. Yöneticinin bilgisayarına kendiliğinden inmez; yönetici açarsa inen kopya şifrelidir, son 30 yedek durur, eskisi silinir. Hesabınızı silseniz de veriniz yedeklerde bu süre kadar kalabilir.'],
       ],
       depolama: P.masaustu
