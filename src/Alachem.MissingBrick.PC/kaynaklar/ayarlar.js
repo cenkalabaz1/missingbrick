@@ -6,17 +6,17 @@
   const GRUPLAR = [['Uygulama', ['Görünüm', 'Bağlantı', 'Sunucu']], ['Veri', ['Katalog ve tanıma', 'Kitapçık numaraları', 'BrickLab', 'Sunucu yedeği']], ['Destek', ['Yardım', 'Gizlilik ve yasal', 'Hakkında']]];
   const YEDEK_SIMGE = { 'Kitapçık numaraları': 'kitapcik', BrickLab: 'bricklab', Sunucu: 'sunucu' };
   const el = (etiket, sinif, metin) => { const n = document.createElement(etiket); if (sinif) n.className = sinif; if (metin) n.textContent = metin; return n; };
-  const adi = kart => kart.querySelector('h2').textContent.trim();
+  const adi = kart => Dil.asil(kart.querySelector('h2')).trim();
   let secili = null;
   // Aramada adından başka sözlerle de bulunur
-  const SOZLER = { Tema: 'renk koyu açık karanlık gece', 'Satır aralığı': 'yoğunluk sıkı ferah liste', 'Hesabım ve kişisel bilgiler': 'parola şifre ad e-posta profil kvkk', 'Çıkış yap': 'oturum kapat', Güncelleme: 'sürüm yeni', 'Geliştiriciye haber ver': 'hata öneri görüş destek', 'Kataloğu aç': 'parça set yenile', 'Bağlantıyı dene': 'sunucu kopuk çevrimdışı', 'Sunucuyu değiştir': 'adres ip pi tailscale', Bağla: 'bricklab eksik gönder', 'Kitapçık numaraları': 'brickset anahtar api indir' };
+  const SOZLER = { Tema: 'renk koyu açık karanlık gece dark light colour', 'Satır aralığı': 'yoğunluk sıkı ferah liste density compact', 'Hesabım ve kişisel bilgiler': 'parola şifre ad e-posta profil kvkk password email profile privacy', 'Çıkış yap': 'oturum kapat', Güncelleme: 'sürüm yeni version', 'Geliştiriciye haber ver': 'hata öneri görüş destek bug feedback', 'Kataloğu aç': 'parça set yenile parts', 'Bağlantıyı dene': 'sunucu kopuk çevrimdışı server offline', 'Sunucuyu değiştir': 'adres ip pi tailscale', Bağla: 'bricklab eksik gönder connect send', 'Kitapçık numaraları': 'brickset anahtar api indir key download' };
   const ara = document.querySelector('#ayarAra'), kisi = document.querySelector('#ayarKisi');
   const duz = t => t.toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => 'cgiosu'['çğıöşü'.indexOf(c)]);
-  const satirlar = kart => [...kart.querySelectorAll('.ayar-satir, .kart-eylem button')].filter(n => !n.hidden).map(n => ({ n, ad: (n.matches('button') ? n : n.firstElementChild).textContent.trim() }));
+  const satirlar = kart => [...kart.querySelectorAll('.ayar-satir, .kart-eylem button')].filter(n => !n.hidden).map(n => ({ n, ad: Dil.asil(n.matches('button') ? n : n.firstElementChild).trim() }));
   function sonuclar() {
     const sozler = duz(ara.value).split(/\s+/).filter(Boolean), kutu = el('div', 'ayar-grup');
     for (const kart of izgara.children) for (const { n, ad } of [{ n: null, ad: adi(kart) }, ...satirlar(kart)]) {
-      const yer = ' ' + duz(ad + ' ' + (SOZLER[ad] || ''));
+      const yer = ' ' + duz(ad + ' ' + (SOZLER[ad] || '') + ' ' + Dil.cevir(ad));
       if (!sozler.every(s => yer.includes(' ' + s))) continue;
       const b = el('button'), yazi = el('span'); b.type = 'button'; b.dataset.bolum = adi(kart); yazi.append(el('strong', '', ad)); if (n) yazi.append(el('small', '', adi(kart)));
       b.append(simge(kart), yazi); b.onclick = () => { ara.value = ''; kur(); ac(adi(kart)); if (n) { n.classList.add('bulundu'); setTimeout(() => n.classList.remove('bulundu'), 1800); (n.matches('button') ? n : n.querySelector('button'))?.focus(); } }; kutu.append(b);
@@ -74,6 +74,6 @@
   const bagYaz = () => { const y = isik.lastChild.textContent.trim(); if (bag.textContent !== y) bag.textContent = y; bag.classList.toggle('kotu', isik.classList.contains('kotu')); }; new MutationObserver(bagYaz).observe(isik, { childList: true, characterData: true, subtree: true }); bagYaz();
   document.querySelector('#baglantiAdres').textContent = location.host;
   dene.onclick = async () => { dene.disabled = true; bag.textContent = 'Deneniyor…'; await window.durumYenile(); bagYaz(); dene.disabled = false; };
-  window.ayarBolum = ac;
+  window.ayarBolum = ac; window.ayarSecili = () => secili;
   kur();
 })();

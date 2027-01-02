@@ -2,13 +2,14 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using KurOrtak;
 using Microsoft.Win32;
 using Alachem.MissingBrick.Paket;
 
 namespace MissingBrick.PC;
 
 /// <summary>
-/// Kurulan yerler. Hepsi kullanıcının kendi hesabındadır, yönetici izni istenmez.
+/// Kurulan yerler. Program %ProgramFiles%\MissingBrick'da (yönetici yardımcısı yazar, KurOrtak.cs), veri, kısayol ve kayıt kullanıcının kendi hesabındadır.
 /// Deneme için MISSINGBRICK_PC_KUR_KOK (bütün klasörler onun altında) ile MISSINGBRICK_PC_KUR_KAYIT (HKCU altında anahtar) birlikte verilir.
 /// </summary>
 sealed record KurYerleri(string Program, string Veri, string Masaustu, string Baslat, string Kayit)
@@ -16,7 +17,18 @@ sealed record KurYerleri(string Program, string Veri, string Masaustu, string Ba
     public const string ExeAdi = "Alachem.MissingBrick.PC.exe";
     /// <summary>Görev çubuğu kimliği; kısayollarda da yazar, sabitlenen simge açılan pencereyle birleşir.</summary>
     public const string UygulamaKimligi = "ALACHEM.MissingBrick";
+    public static readonly Uygulama Uygulama = new("MissingBrick", ExeAdi, "LISANSLAR.md", "WebView2Loader.dll");
     public string Exe => Path.Combine(Program, ExeAdi);
+    /// <summary>1.0.9 ve öncesinin varsayılan yeri (%LOCALAPPDATA%\Programs). Oradaki program yeni yere taşınır.</summary>
+    public string? EskiProgram { get; init; }
+    /// <summary>Taşınacak eski program klasörü; taşınacak bir şey yoksa null.</summary>
+    public string? Tasinacak { get; init; }
+    /// <summary>Görev çubuğuna ve Başlat'a sabitlenen kısayollar; yalnız eski yeri gösterenler çevrilir.</summary>
+    public string[] Sabitler { get; init; } = [];
+    /// <summary>Şu an kurulu olan exe (taşınmadıysa eski yerdeki).</summary>
+    public string KuruluExe => Tasinacak is { } t && !File.Exists(Exe) ? Path.Combine(t, ExeAdi) : Exe;
+    /// <summary>Sunucudan inen şifreli yedekler (Yedek.cs). Program ve veriden ayrı silinir.</summary>
+    public string Yedekler => Veri + "-Yedek";
 
     public static bool Deneme => Environment.GetEnvironmentVariable("MISSINGBRICK_PC_KUR_KOK") is { Length: > 0 };
 
@@ -24,8 +36,11 @@ sealed record KurYerleri(string Program, string Veri, string Masaustu, string Ba
     public static KurYerleri Varsayilan() => Kayitli(Ilk());
     internal static KurYerleri Kayitli(KurYerleri y)
     {
-        using var k = Registry.CurrentUser.OpenSubKey(y.Kayit);
-        return k?.GetValue("InstallLocation") is string { Length: > 0 } p && File.Exists(Path.Combine(p, ExeAdi)) ? y with { Program = p } : y;
+        using var k = Registry.CurrentUser.OpenSubKey(y.Kayit); var p = k?.GetValue("InstallLocation") as string;
+        if (string.IsNullOrEmpty(p) || !File.Exists(Path.Combine(p, ExeAdi)) && !File.Exists(Path.Combine(p + ".eski", ExeAdi))) p = null;
+        // Kullanıcının kendi seçtiği klasör korunur; yalnız eski varsayılan yer taşınır
+        var eski = y.EskiProgram is { } e && File.Exists(Path.Combine(e, ExeAdi)) ? e : null;
+        return p is not null && !string.Equals(p.TrimEnd('\\'), y.EskiProgram, StringComparison.OrdinalIgnoreCase) ? y with { Program = p } : eski is not null && !File.Exists(y.Exe) ? y with { Tasinacak = eski } : y;
     }
 
     static KurYerleri Ilk()
@@ -35,11 +50,13 @@ sealed record KurYerleri(string Program, string Veri, string Masaustu, string Ba
             var kayit = Environment.GetEnvironmentVariable("MISSINGBRICK_PC_KUR_KAYIT");
             if (string.IsNullOrEmpty(kayit)) throw new InvalidOperationException("MISSINGBRICK_PC_KUR_KAYIT da verilmeli.");
             kok = Path.GetFullPath(kok);
-            return new(Path.Combine(kok, "Program"), Path.Combine(kok, "Veri"), Path.Combine(kok, "Masaustu"), Path.Combine(kok, "Baslat"), kayit);
+            return new(Path.Combine(kok, "Program"), Path.Combine(kok, "Veri"), Path.Combine(kok, "Masaustu"), Path.Combine(kok, "Baslat"), kayit) { EskiProgram = Path.Combine(kok, "EskiProgram") };
         }
         static string K(Environment.SpecialFolder k) => Environment.GetFolderPath(k);
-        return new(Path.Combine(K(Environment.SpecialFolder.LocalApplicationData), "Programs", "MissingBrick"), PcAyar.VarsayilanKok,
-            K(Environment.SpecialFolder.DesktopDirectory), K(Environment.SpecialFolder.Programs), @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MissingBrickPC");
+        var sabit = Path.Combine(K(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned");
+        return new(Uygulama.ProgramFiles, PcAyar.VarsayilanKok,
+            K(Environment.SpecialFolder.DesktopDirectory), K(Environment.SpecialFolder.Programs), @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MissingBrickPC")
+            { EskiProgram = Path.Combine(K(Environment.SpecialFolder.LocalApplicationData), "Programs", "MissingBrick"), Sabitler = [Path.Combine(sabit, "TaskBar"), Path.Combine(sabit, "StartMenu")] };
     }
 }
 
@@ -52,22 +69,18 @@ sealed class Kurulum(KurYerleri yer, int kapi)
     const string Yukleyici = "WebView2Loader.dll";
     public static string KapatAdi(int kapi) => @"Local\Alachem.MissingBrick.PC.Kapat." + kapi;
 
-    public bool Kurulu => File.Exists(yer.Exe);
+    public bool Kurulu => File.Exists(yer.KuruluExe);
+    public string KuruluExe => yer.KuruluExe;
+    public string? Tasinacak => yer.Tasinacak;
+    /// <summary>Program klasörünü değiştiren iş ve yeni sürümün denenmesi; testte sahteleri verilir.</summary>
+    internal Func<string, Action<string>, IProgramIsi> IsAc { get; init; } = KurYerleri.Uygulama.Ac;
+    internal Func<string, bool> Calisir { get; init; } = Dosyalar.Calisir;
     public string Klasor => yer.Program;
-    /// <summary>Kullanıcının seçtiği yer. Program hep kendi adını taşıyan klasöre kurulur; içinde başkasının dosyası olan ya da yazılamayan klasör alınmaz.</summary>
-    public void KlasorSec(string secilen)
-    {
-        var k = Path.GetFullPath(secilen); if (k.Length < 3 || k[1] != ':') throw new KurHatasi("Bu bilgisayardaki bir klasörü seç.");
-        k = string.Equals(Path.GetFileName(k.TrimEnd('\\')), "MissingBrick", StringComparison.OrdinalIgnoreCase) ? k.TrimEnd('\\') : Path.Combine(k, "MissingBrick");
-        if (Directory.Exists(k) && !File.Exists(Path.Combine(k, KurYerleri.ExeAdi)) && Directory.EnumerateFileSystemEntries(k).Any()) throw new KurHatasi("Bu klasörde başka dosyalar var:\n" + k + "\n\nBaşka bir klasör seç.");
-        var u = k; while (u is not null && !Directory.Exists(u)) u = Path.GetDirectoryName(u);
-        try { if (u is null) throw new IOException(); var d = Path.Combine(u, "deneme-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); Directory.Delete(d); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new KurHatasi("Bu klasöre yazılamıyor:\n" + k + "\n\nProgram Files gibi klasörler yönetici izni ister. Başka bir klasör seç."); }
-        yer = yer with { Program = k };
-    }
+    /// <summary>Kullanıcının seçtiği yer (kural: Uygulama.KlasorSec).</summary>
+    public void KlasorSec(string secilen) { try { yer = yer with { Program = KurYerleri.Uygulama.KlasorSec(secilen) }; } catch (AdimHatasi e) { throw new KurHatasi(e.Message); } }
     public string? KuruluSurum { get { using var k = Registry.CurrentUser.OpenSubKey(yer.Kayit); return Kurulu ? k?.GetValue("DisplayVersion") as string : null; } }
     public bool DahaYeniKurulu => SurumNo.Karsilastir(KuruluSurum, Surum.Bu) > 0;
-    public bool MasaustuVar => Kisayollar(yer.Masaustu).Any();
+    public bool MasaustuVar => Kisayollar(yer.Masaustu, yer.KuruluExe).Any();
 
     /// <summary>Setup'ın dolu göstereceği adres: kurulu ayar, setup'ın yanındaki MissingBrick-adres.txt, pakete yazılan. Hiçbiri yoksa boş.</summary>
     public string OnAdres(string? setupKlasoru)
@@ -84,7 +97,7 @@ sealed class Kurulum(KurYerleri yer, int kapi)
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return true; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
-    public bool Acik => !Bos(yer.Exe) && EventWaitHandle.TryOpenExisting(KapatAdi(kapi), out var o) && Birak(o);
+    public bool Acik => !Bos(yer.KuruluExe) && EventWaitHandle.TryOpenExisting(KapatAdi(kapi), out var o) && Birak(o);
     /// <summary>Bu kapıda bir MissingBrick çalışıyor (kapanmaktaysa da).</summary>
     public bool Calisiyor => EventWaitHandle.TryOpenExisting(KapatAdi(kapi), out var o) && Birak(o);
     static bool Birak(EventWaitHandle o) { o.Dispose(); return true; }
@@ -98,101 +111,100 @@ sealed class Kurulum(KurYerleri yer, int kapi)
         return false;
     }
 
-    static string Ozet(string yol) { using var f = File.OpenRead(yol); return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(f)); }
-    static void YerineKoy(string yeni, string yer) => Birkac(() => File.Move(yeni, yer, true));
     static void Kaynaktan(string ad, string yol)
     {
-        using var l = Assembly.GetExecutingAssembly().GetManifestResourceStream(ad)!;
-        // Aynısı duruyorsa dokunulmaz: açık bir pencere yükleyiciyi tutuyor olabilir
-        var b = new byte[l.Length]; l.ReadExactly(b); if (File.Exists(yol) && File.ReadAllBytes(yol).AsSpan().SequenceEqual(b)) return;
-        File.WriteAllBytes(yol + ".yeni", b); YerineKoy(yol + ".yeni", yol);
+        using var l = Assembly.GetExecutingAssembly().GetManifestResourceStream(ad)!; using var f = File.Create(yol); l.CopyTo(f);
     }
-    /// <summary>Uygulama kendi yanındaki yükleyiciyi bulamazsa (elle silinmiş) yeniden koyar.</summary>
-    public static void YukleyiciKoy(string klasor) => Kaynaktan(Yukleyici, Path.Combine(klasor, Yukleyici));
+    /// <summary>Yükleyicinin klasörü: programın yanı. Orada yoksa (geliştirme derlemesi, elle silinmiş) veri klasörüne konur; program kendi klasörüne yazmaz.</summary>
+    public static string YukleyiciYeri(string program, string veri)
+    {
+        if (File.Exists(Path.Combine(program, Yukleyici))) return program;
+        var k = Path.Combine(veri, "yukleyici"); Directory.CreateDirectory(k); var y = Path.Combine(k, Yukleyici);
+        try { Kaynaktan(Yukleyici, y); } catch (Exception e) when (File.Exists(y) && e is IOException or UnauthorizedAccessException) { } // açık bir pencere tutuyor
+        return k;
+    }
+
+    static void Doldur(Stream exe, string klasor)
+    {
+        using (var f = File.Create(Path.Combine(klasor, KurYerleri.ExeAdi))) exe.CopyTo(f);
+        foreach (var a in new[] { "LISANSLAR.md", Yukleyici }) Kaynaktan(a, Path.Combine(klasor, a));
+    }
+    /// <summary>Yönetici yardımcısının koyduğu paket: çalışan setup'ın kendisi.</summary>
+    internal static void KendindenDoldur(string klasor) { using var f = Goruntu.Ac(); Doldur(f, klasor); }
 
     /// <summary>
-    /// Kurar ya da üstüne kurar. hedef null ise kayıtlı adres olduğu gibi kalır. Yeni dosya, eski uygulama açıkken yanına yazılıp denetlenir; sonra tek adımda yerine geçer.
-    /// Bir adım olmazsa eski exe geri konur. Eskisi (.eski) yeni sürüm sorunsuz açılınca silinir (EskiyiSil).
+    /// Kurar ya da üstüne kurar. hedef null ise kayıtlı adres olduğu gibi kalır. Yönetici izni (gerekiyorsa) uygulama kapatılmadan istenir.
+    /// Yeni klasör yana hazırlanır, yer değiştirir ve denenir; bir adım olmazsa eskisi geri konur. Eski yerdeki program en son kalkar.
     /// </summary>
     public void Kur(string kaynakExe, Uri? hedef, bool masaustu)
     {
-        string yeni = yer.Exe + ".yeni", eski = yer.Exe + ".eski"; bool degisti = false, vardi = false;
+        var cevrildi = false;
         try
         {
-            Directory.CreateDirectory(yer.Program); var baska = !string.Equals(Path.GetFullPath(kaynakExe), Path.GetFullPath(yer.Exe), StringComparison.OrdinalIgnoreCase);
-            if (baska)
-            {
-                File.Copy(kaynakExe, yeni, true); File.SetAttributes(yeni, FileAttributes.Normal);
-                if (Ozet(yeni) != Ozet(kaynakExe)) throw new IOException("Dosya doğru kopyalanmadı.");
-            }
+            var baska = !string.Equals(Path.GetFullPath(kaynakExe), Path.GetFullPath(yer.Exe), StringComparison.OrdinalIgnoreCase);
+            using var p = baska ? IsAc(yer.Program, k => { using var f = File.OpenRead(kaynakExe); Doldur(f, k); }) : null;
+            p?.Hazirla();
             if (!AcigiKapat()) throw new KurHatasi("MissingBrick açık ve kapanmadı. Penceresini kapatıp yeniden dene.");
-            if (baska) { vardi = Kurulu; if (vardi) File.Copy(yer.Exe, eski, true); YerineKoy(yeni, yer.Exe); degisti = true; }
-            Kaynaktan("LISANSLAR.md", Path.Combine(yer.Program, "LISANSLAR.md")); YukleyiciKoy(yer.Program);
+            p?.Degistir();
+            if (p is not null && !Calisir(yer.Exe)) throw new KurHatasi("Yeni sürüm bu bilgisayarda çalışmadı; geri alındı.");
             if (hedef is not null) PcAyar.Yaz(yer.Veri, hedef);
+            if (yer.Tasinacak is not null) { cevrildi = true; KisayollariCevir(Path.Combine(yer.Tasinacak!, KurYerleri.ExeAdi), yer.Exe); }
             KisayolKoy(yer.Baslat); if (masaustu) KisayolKoy(yer.Masaustu);
-            using var k = Registry.CurrentUser.CreateSubKey(yer.Kayit);
-            k.SetValue("DisplayName", "MissingBrick"); k.SetValue("DisplayVersion", Surum.Bu); k.SetValue("Publisher", "ALACHEM"); k.SetValue("DisplayIcon", yer.Exe);
-            k.SetValue("InstallLocation", yer.Program); k.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd")); k.SetValue("UninstallString", $"\"{yer.Exe}\" --kaldir"); k.SetValue("QuietUninstallString", $"\"{yer.Exe}\" --kaldir --sessiz");
-            k.SetValue("EstimatedSize", (int)(new FileInfo(yer.Exe).Length / 1024), RegistryValueKind.DWord); k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            using (var k = Registry.CurrentUser.CreateSubKey(yer.Kayit))
+            {
+                k.SetValue("DisplayName", "MissingBrick"); k.SetValue("DisplayVersion", Surum.Bu); k.SetValue("Publisher", "ALACHEM"); k.SetValue("DisplayIcon", yer.Exe);
+                k.SetValue("InstallLocation", yer.Program); k.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd")); k.SetValue("UninstallString", $"\"{yer.Exe}\" --kaldir"); k.SetValue("QuietUninstallString", $"\"{yer.Exe}\" --kaldir --sessiz");
+                k.SetValue("EstimatedSize", (int)(new FileInfo(yer.Exe).Length / 1024), RegistryValueKind.DWord); k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+            p?.Onayla();
         }
         catch (Exception e)
         {
-            try { File.Delete(yeni); if (degisti && vardi) YerineKoy(eski, yer.Exe); else if (!degisti) File.Delete(eski); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
+            if (cevrildi) try { KisayollariCevir(yer.Exe, Path.Combine(yer.Tasinacak!, KurYerleri.ExeAdi)); } catch (Exception x) when (x is IOException or UnauthorizedAccessException or COMException) { }
+            if (e is AdimHatasi) throw new KurHatasi(e.Message);
             if (e is IOException or UnauthorizedAccessException or System.Security.SecurityException or COMException) throw new KurHatasi("Kurulamadı: " + e.Message);
             throw;
         }
+        EskiYeriSil();
     }
 
-    /// <summary>Yeni sürüm açıldı: yedekteki eski exe ve yarım kalmış kurulumun kalıntısı silinir.</summary>
-    public void EskiyiSil() { foreach (var u in new[] { ".eski", ".yeni" }) try { File.Delete(yer.Exe + u); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
-
-    /// <summary>Programı, kısayolları ve kaydı siler. veriDe: bu bilgisayardaki ayar, ve oturum da silinir; sunucudaki projelere dokunulmaz.</summary>
-    public void Kaldir(bool veriDe)
+    static readonly string[] ProgramDosyalari = [.. new[] { KurYerleri.ExeAdi, "LISANSLAR.md", Yukleyici }.SelectMany(a => new[] { a, a + ".yeni", a + ".eski" })];
+    /// <summary>Yeni yerdeki program çalıştı: eski program klasörü kalkar. Kalkmazsa kurulum yine tamamdır.</summary>
+    void EskiYeriSil()
     {
-        if (!AcigiKapat()) throw new KurHatasi("MissingBrick açık ve kapanmadı. Penceresini kapatıp yeniden dene.");
+        if (yer.Tasinacak is not { } t) return;
+        try { Dosyalar.VeriSil(Path.GetDirectoryName(t)!, t, a => ProgramDosyalari.Contains(a, StringComparer.OrdinalIgnoreCase)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        yer = yer with { Tasinacak = null };
+    }
+
+    /// <summary>Uygulamanın veri klasörüne yazdıkları. Klasörde başka dosya varsa klasörle birlikte kalır.</summary>
+    static readonly string[] Yazdiklari = ["pencere", "uygulama", "guncelleme", "yukleyici", "ayar.json", "ayar.json.yeni", "gunluk.log", "gunluk.log.eski", "yedek.json", "yedek.json.yeni", "pencere.json", "pencere.json.yeni", "kopya", "kitapcik", "lego-profil"];
+    /// <summary>Programı, kısayolları ve kaydı siler. veriDe: bu bilgisayardaki ayar, oturum, proje kopyası ve kitapçıklar de silinir; yedekDe: sunucudan inen yedekler de. Sunucudakilere dokunulmaz.</summary>
+    public void Kaldir(bool veriDe, bool yedekDe = false)
+    {
         try
         {
-            foreach (var y in Kisayollar(yer.Baslat).Concat(Kisayollar(yer.Masaustu)).ToList()) File.Delete(y);
-            if (veriDe && Directory.Exists(yer.Veri))
-            {
-                // Yalnız bu uygulamanın yazdıkları; klasörde başka dosya varsa klasörle birlikte kalır
-                foreach (var a in new[] { "pencere", "uygulama", "guncelleme", "kopya" }) if (Path.Combine(yer.Veri, a) is var p && Directory.Exists(p)) KlasoruSil(p);
-                foreach (var d in new[] { "ayar.json", "ayar.json.yeni", "gunluk.log", "gunluk.log.eski", "yedek.json", "yedek.json.yeni", "pencere.json", "pencere.json.yeni" }) File.Delete(Path.Combine(yer.Veri, d));
-                BosKlasoruSil(yer.Veri);
-            }
+            var exe = yer.KuruluExe; var program = Path.GetDirectoryName(exe)!; using var p = Directory.Exists(program) ? IsAc(program, _ => { }) : null;
+            if (!AcigiKapat()) throw new KurHatasi("MissingBrick açık ve kapanmadı. Penceresini kapatıp yeniden dene.");
+            p?.Kaldir();
+            foreach (var y in new[] { yer.Baslat, yer.Masaustu }.SelectMany(k => Kisayollar(k, exe)).ToList()) File.Delete(y);
             Registry.CurrentUser.DeleteSubKeyTree(yer.Kayit, false);
-            if (Directory.Exists(yer.Program)) foreach (var d in new[] { "LISANSLAR.md", "LISANSLAR.md.yeni", Yukleyici, Yukleyici + ".yeni", KurYerleri.ExeAdi + ".yeni", KurYerleri.ExeAdi + ".eski" }) DosyayiSil(Path.Combine(yer.Program, d));
+            if (veriDe) Dosyalar.VeriSil(Path.GetDirectoryName(yer.Veri)!, yer.Veri, a => Yazdiklari.Contains(a, StringComparer.OrdinalIgnoreCase));
+            if (yedekDe) Dosyalar.VeriSil(Path.GetDirectoryName(yer.Yedekler)!, yer.Yedekler, a => a.StartsWith("missingbrick-", StringComparison.Ordinal) && a.Contains(".tar.age", StringComparison.Ordinal));
         }
+        catch (AdimHatasi e) { throw new KurHatasi(e.Message); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new KurHatasi("Tam kaldırılamadı: " + e.Message + "\nMissingBrick'in kapalı olduğunu denetleyip yeniden dene."); }
-        if (!Kurulu) BosKlasoruSil(yer.Program); else if (Bos(yer.Exe)) { File.Delete(yer.Exe); BosKlasoruSil(yer.Program); } else KendiniSil();
     }
 
-    // Kapanan uygulama ve tarayıcı süreçleri dosyaları birkaç saniye daha tutabilir
-    static void Birkac(Action a) { for (var i = 0; ; i++) try { a(); return; } catch (Exception e) when (i < 25 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(200); } }
-    static void KlasoruSil(string y) => Birkac(() => { if (Directory.Exists(y)) Directory.Delete(y, true); });
-    static void DosyayiSil(string y) => Birkac(() => File.Delete(y));
-    static void BosKlasoruSil(string k) { if (Directory.Exists(k) && !Directory.EnumerateFileSystemEntries(k).Any()) Directory.Delete(k); }
-
-    /// <summary>Çalışan exe kendini silemez: kapanınca cmd siler. Yollar komuta değil ortama yazılır (addaki % ve &amp; işaretleri komut sayılmasın).</summary>
-    void KendiniSil()
-    {
-        var p = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
-        {
-            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath(),
-            Arguments = "/d /v:on /c \"(for /l %i in (1,1,60) do @if exist \"!MB_EXE!\" (del /f /q \"!MB_EXE!\" 2>nul & if exist \"!MB_EXE!\" ping -n 2 127.0.0.1 >nul)) & rd \"!MB_KLASOR!\"\""
-        };
-        p.Environment["MB_EXE"] = yer.Exe; p.Environment["MB_KLASOR"] = yer.Program;
-        Process.Start(p)?.Dispose();
-    }
-
-    /// <summary>Bu klasördeki, bizim exe'yi açan kısayollar.</summary>
-    IEnumerable<string> Kisayollar(string klasor) => new[] { "MissingBrick.lnk", "MissingBrick PC.lnk" }.Select(a => Path.Combine(klasor, a)).Where(y => File.Exists(y) && string.Equals(Kisayol.Hedef(y), yer.Exe, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Klasördeki, verilen exe'yi açan kısayollar.</summary>
+    static IEnumerable<string> Kisayollar(string klasor, string exe) => new[] { "MissingBrick.lnk", "MissingBrick PC.lnk" }.Select(a => Path.Combine(klasor, a)).Where(y => File.Exists(y) && string.Equals(Kisayol.Hedef(y), exe, StringComparison.OrdinalIgnoreCase));
+    void KisayollariCevir(string eski, string yeni) { foreach (var y in new[] { yer.Baslat, yer.Masaustu }.Concat(yer.Sabitler).SelectMany(k => Kisayollar(k, eski)).ToList()) Kisayol.Yaz(y, yeni, "MissingBrick"); }
 
     /// <summary>Adı MissingBrick; o ad başka bir programın (1.0.0) kısayolundaysa ona dokunulmaz, "MissingBrick PC" olur.</summary>
     void KisayolKoy(string klasor)
     {
         Directory.CreateDirectory(klasor);
-        var y = Kisayollar(klasor).FirstOrDefault() ?? Path.Combine(klasor, File.Exists(Path.Combine(klasor, "MissingBrick.lnk")) ? "MissingBrick PC.lnk" : "MissingBrick.lnk");
+        var y = Kisayollar(klasor, yer.Exe).FirstOrDefault() ?? Path.Combine(klasor, File.Exists(Path.Combine(klasor, "MissingBrick.lnk")) ? "MissingBrick PC.lnk" : "MissingBrick.lnk");
         Kisayol.Yaz(y, yer.Exe, "MissingBrick");
     }
 }

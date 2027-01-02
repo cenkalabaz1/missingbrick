@@ -67,6 +67,7 @@
      for(const[deger,yazi]of secenekler){const b=make('button',yazi);b.type='button';b.setAttribute('aria-pressed',String(prefs[ozellik]===deger));b.onclick=()=>{prefs[ozellik]=deger;apply();store();$('#gorunumAyar [aria-label="'+ad+'"] [aria-pressed="true"]').focus();};grup.append(b);}
      satir.append(make('span',ad),grup);return satir;
    }));
+   const dil=make('div',null,'ayar-satir');dil.append(make('span','Dil'),Dil.dugme());kutu.append(dil);
  }
  gorunumCiz();
  $('#workspaceClose').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog&&!setupActive)dialog.close();});

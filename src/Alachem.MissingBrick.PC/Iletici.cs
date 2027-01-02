@@ -162,6 +162,7 @@ sealed partial class Iletici : IAsyncDisposable
         // Çıkışta kopya hemen gider, sunucuya ulaşılamasa da
         if (yol == "/api/hesap/cikis") { _kopya.Sil(); _sonOturum = null; }
         await Ilet(c, new Uri(SunucuAdresi.Yaz(_ayar.Hedef) + yol + sorgu), yol, sorgu);
+        if (yol == "/api/hesap/kapat" && c.Response.StatusCode == 200) { _kopya.Sil(); _sonOturum = null; }   // hesap silindi; parola yanlışsa kopya kalır
     }
 
     async Task Durum(HttpContext c)
@@ -207,7 +208,7 @@ sealed partial class Iletici : IAsyncDisposable
 
     async Task Ilet(HttpContext c, Uri adres, string yol, string sorgu)
     {
-        var q = c.Request; var y = c.Response; var sinir = _bag.Sinir; var oturum = Oturum(q);
+        var q = c.Request; var y = c.Response; var sinir = _bag.Sinir; var oturum = Oturum(q); byte[]? giris = null;
         // İstemci giderse, süre dolarsa ya da uygulama kapanırsa iki yan birlikte kapanır
         using var sure = CancellationTokenSource.CreateLinkedTokenSource(c.RequestAborted, _app.Lifetime.ApplicationStopping); sure.CancelAfter(sinir.Hareketsiz);
         try
@@ -218,7 +219,9 @@ sealed partial class Iletici : IAsyncDisposable
             if (q.Headers.Origin.Count > 0) m.Headers.TryAddWithoutValidation("Origin", SunucuAdresi.Yaz(_ayar.Hedef!));
             if (c.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true)
             {
-                m.Content = new StreamContent(new Gelen(q.Body, () => sure.CancelAfter(sinir.Hareketsiz)));
+                // Girişin gövdesi küçüktür; yedek kendiliğinden açılabilecekse parola bu iş bitene kadar bellekte kalır
+                if (yol == "/api/hesap/giris" && _yedek?.KendiAcilir == true && q.ContentLength is > 0 and <= 4096) { giris = new byte[(int)q.ContentLength]; await q.Body.ReadExactlyAsync(giris, sure.Token); }
+                m.Content = giris is not null ? new ByteArrayContent(giris) : new StreamContent(new Gelen(q.Body, () => sure.CancelAfter(sinir.Hareketsiz)));
                 if (q.ContentLength is { } boy) m.Content.Headers.ContentLength = boy;
                 if (q.ContentType is { } tur) m.Content.Headers.TryAddWithoutValidation("Content-Type", tur);
             }
@@ -238,7 +241,11 @@ sealed partial class Iletici : IAsyncDisposable
             if (b.TryGetValues("Content-Type", out var ct)) y.ContentType = ct.First();
             if (b.TryGetValues("Content-Disposition", out var cd)) y.Headers.ContentDisposition = cd.First();
             if (r.Headers.TryGetValues("Cache-Control", out var cc)) y.Headers.CacheControl = string.Join(", ", cc);
-            if (r.Headers.TryGetValues("Set-Cookie", out var sc)) foreach (var x in sc) if (CerezCevir(x) is { } yeni) y.Headers.Append("Set-Cookie", yeni);
+            if (r.Headers.TryGetValues("Set-Cookie", out var sc)) foreach (var x in sc) if (CerezCevir(x) is { } yeni)
+            {
+                y.Headers.Append("Set-Cookie", yeni);
+                if (giris is not null && kod == 200 && SetCookieHeaderValue.Parse(yeni).Value.Value is { Length: > 0 } yeniOturum) _ = KendiAc(giris, yeniOturum);
+            }
             if (kod == 204) return;
             if (b.ContentLength is { } uz) y.ContentLength = uz;
             if (HttpMethods.IsHead(q.Method)) return;

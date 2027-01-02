@@ -48,6 +48,7 @@
 .ks-hatirla input { width: 16px; height: 16px; min-height: 0; margin: 0 }
 .ks-onay { align-items: flex-start; font-size: 12.5px; line-height: 1.45 }
 .ks-onay input { margin-top: 2px; flex: none }
+.ks-yasal-bag :is(a, button) { display: inline-block; padding-block: 4px }
 .ks-yasal-bag { margin-top: 16px; font-size: 12px; color: var(--text-3); text-align: center }
 .ks-auth-host h3 { margin: 4px 0 2px }
 .ks-auth-host form > button { width: 100%; justify-content: center }

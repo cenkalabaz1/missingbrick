@@ -5,10 +5,10 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.9</Version>
+    <Version>1.0.10</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Company>Alachem</Company>
-    <Authors>Alachem</Authors>
+    <Company>ALACHEM</Company>
+    <Authors>ALACHEM</Authors>
     <Product>MissingBrick</Product>
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
   </PropertyGroup>

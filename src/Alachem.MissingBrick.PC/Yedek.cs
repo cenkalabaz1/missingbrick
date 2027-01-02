@@ -8,7 +8,8 @@ using System.Text.RegularExpressions;
 namespace MissingBrick.PC;
 
 /// <summary>
-/// Pi'deki şifreli gece yedeğini bu bilgisayara indirir. Yalnız uygulama açıkken çalışır, saatte en çok bir kez bakar ("Şimdi al" hariç).
+/// Pi'deki şifreli gece yedeğini bu bilgisayara indirir. Yalnız uygulama açıkken çalışır: açılınca, bağlantı geri gelince (Bagli, en sık 5 dakikada bir) ve saatte bir bakar.
+/// Yönetici bu programdan giriş yapınca kendiliğinden açılır (YedekUclari.KendiAc); bir kez kapatıldıysa yalnız elle açılır.
 /// Dosyayı açmaz, açamaz. &lt;ad&gt;.yarim'a indirir, kesilirse kaldığı yerden sürdürür; boy ve SHA-256 tutunca adını verir.
 /// Ayar: yedek.json. Cihaz anahtarı Windows DPAPI ile (bu Windows kullanıcısı) ve sunucu adresine bağlı şifrelenir; günlüğe, arayüze, başka adrese gitmez.
 /// Yedekler ayar klasörünün yanındaki "...-Yedek" klasöründedir: uygulama kaldırılınca silinmez.
@@ -30,6 +31,8 @@ sealed partial class Yedek : IAsyncDisposable
     {
         public string Hedef { get; init; } = ""; public string Anahtar { get; init; } = ""; public long No { get; init; }
         public DateTimeOffset? SonYedek { get; init; } public DateTimeOffset? SonBakis { get; init; } public DateTimeOffset? Acilis { get; init; } public string? Hata { get; init; }
+        /// <summary>Kapatma kararı; yalnız elle açınca kalkar. Eski sürümün yedek.json'ında yoktur (null).</summary>
+        public bool? Kapatildi { get; init; }
     }
 
     readonly PcAyar _ayar; readonly Baglanti _bag; readonly Gunluk _gunluk; readonly string _yol, _hedef;
@@ -38,6 +41,9 @@ sealed partial class Yedek : IAsyncDisposable
     public string Klasor { get; }
     /// <summary>Kopan indirmeyi sürdürmeden önce beklenen süre.</summary>
     internal TimeSpan Bekle { get; init; } = TimeSpan.FromSeconds(5);
+    /// <summary>Açılışta ve bağlantı geri gelince iki bakış arasındaki en kısa süre.</summary>
+    internal TimeSpan EnSik { get; init; } = TimeSpan.FromMinutes(5);
+    readonly SemaphoreSlim _geldi = new(0); long _sonDeneme = -1L << 40;
 
     public Yedek(PcAyar ayar, Baglanti bag, Gunluk gunluk)
     {
@@ -46,10 +52,13 @@ sealed partial class Yedek : IAsyncDisposable
         Kayit? k = null;
         try { k = JsonSerializer.Deserialize<Kayit>(File.ReadAllBytes(_yol)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
         // Başka sunucunun kaydı kullanılmaz: anahtar yalnız alındığı adrese gider
-        _k = k is not null && k.Hedef == _hedef ? k : new() { Hedef = _hedef };
+        var kapali = k is not null && (k.Kapatildi ?? (k.Anahtar == "" && k.Acilis is not null));
+        _k = k is not null && k.Hedef == _hedef ? k with { Kapatildi = kapali } : new() { Hedef = _hedef, Kapatildi = kapali };
     }
 
     public bool Acik => _k.Anahtar != "";
+    /// <summary>Hiç kapatılmadıysa yöneticinin girişinde kendiliğinden açılabilir.</summary>
+    public bool KendiAcilir => !Acik && _k.Kapatildi != true;
     public long No => _k.No;
     byte[] Baglam => Encoding.UTF8.GetBytes("MissingBrick yedek\n" + _hedef);
 
@@ -87,11 +96,11 @@ sealed partial class Yedek : IAsyncDisposable
     {
         if (!AnahtarDeseni().IsMatch(anahtar)) throw new InvalidDataException("Sunucu geçerli anahtar vermedi.");
         var s = ProtectedData.Protect(Encoding.ASCII.GetBytes(anahtar), Baglam, DataProtectionScope.CurrentUser);
-        if (!Yaz(k => k with { Hedef = _hedef, Anahtar = Convert.ToBase64String(s), No = no, Acilis = DateTimeOffset.Now, SonBakis = null, Hata = null })) { _k = _k with { Anahtar = "", No = 0 }; throw new IOException("yedek.json"); }
+        if (!Yaz(k => k with { Hedef = _hedef, Anahtar = Convert.ToBase64String(s), No = no, Acilis = DateTimeOffset.Now, SonBakis = null, Hata = null, Kapatildi = false })) { _k = _k with { Anahtar = "", No = 0 }; throw new IOException("yedek.json"); }
         _gunluk.Yaz("yedek açıldı");
     }
     /// <summary>Anahtarı bu bilgisayardan siler; inmiş yedeklere dokunmaz.</summary>
-    public void Kapat(string? hata = null) { Yaz(k => k with { Anahtar = "", No = 0, Hata = hata }); _gunluk.Yaz("yedek kapandı"); }
+    public void Kapat(string? hata = null) { Yaz(k => k with { Anahtar = "", No = 0, Hata = hata, Kapatildi = true }); _gunluk.Yaz("yedek kapandı"); }
     string Anahtar()
     {
         try { return Encoding.ASCII.GetString(ProtectedData.Unprotect(Convert.FromBase64String(_k.Anahtar), Baglam, DataProtectionScope.CurrentUser)); }
@@ -103,18 +112,29 @@ sealed partial class Yedek : IAsyncDisposable
     {
         try
         {
-            if (Acik && _k.SonBakis is { } s && DateTimeOffset.Now - s is var g && g > TimeSpan.Zero && g < Aralik) await Task.Delay(Aralik - g, _dur.Token);
-            while (true) { if (Acik) await SimdiAl(); await Task.Delay(Aralik, _dur.Token); }
+            // Program arka arkaya açılıp kapanırsa da sunucuya sık gidilmez
+            if (Acik && _k.SonBakis is { } s) await Dinlen(DateTimeOffset.Now - s);
+            while (true)
+            {
+                if (Acik) await SimdiAl();
+                if (await _geldi.WaitAsync(Aralik, _dur.Token)) { await Dinlen(TimeSpan.FromMilliseconds(Environment.TickCount64 - _sonDeneme)); _geldi.Wait(0); }
+            }
         }
         catch (OperationCanceledException) { }
     });
+
+    /// <summary>Son bakıştan beri EnSik dolmadıysa kalanını bekler. Saat geri alınmışsa beklemez.</summary>
+    Task Dinlen(TimeSpan gecen) => gecen >= TimeSpan.Zero && gecen < EnSik ? Task.Delay(EnSik - gecen, _dur.Token) : Task.CompletedTask;
+
+    /// <summary>Sunucuyla bağlantı geri geldi: saat dolmadan bir kez bakılır. Arka arkaya gelen haberler tek bakışta toplanır.</summary>
+    public void Bagli() { lock (_kilit) if (_geldi.CurrentCount == 0) _geldi.Release(); }
 
     /// <summary>Bakıp eksikleri indirir. Zaten sürüyorsa onu bekler. Hata Durum'da görünür, atılmaz.</summary>
     public Task SimdiAl()
     {
         lock (_kilit) return !_is.IsCompleted ? _is : _is = Task.Run(async () =>
         {
-            _calisiyor = true;
+            _calisiyor = true; _sonDeneme = Environment.TickCount64;
             try { await Bak(_dur.Token); Yaz(k => k with { SonBakis = DateTimeOffset.Now, Hata = null }); }
             catch (OperationCanceledException) when (_dur.IsCancellationRequested) { }
             catch (YedekHatasi e) { _gunluk.Yaz("yedek alınamadı: " + e.Message); HataYaz(e.Message, e.Kapat); }

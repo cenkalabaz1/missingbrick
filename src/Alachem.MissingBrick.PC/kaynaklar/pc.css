@@ -17,6 +17,13 @@
 .pc-yedek-eski { color: var(--orange); }
 .pc-yedek-hata { margin: 0; color: var(--red); }
 .pc-yedek-hata:empty { display: none; }
+/* TR | EN: girişte sağ üstte, Ayarlar › Görünüm'de satırda */
+.dil { display: flex; flex: none; width: fit-content; overflow: hidden; border-radius: 99px; background: var(--raised, var(--border)); }
+.dil button { min-width: 44px; height: auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted, var(--text-3)); font-size: 13px; font-weight: 600; }
+.dil button[aria-pressed="true"] { background: var(--accent, var(--brand-solid)); color: #191300; }
+.ust .dil { overflow: visible; } .ust .dil button { position: relative; min-width: 36px; min-height: 30px; border-radius: 99px; } .ust .dil button::after { content: ""; position: absolute; inset: -7px 0; }
+@media (max-width: 699px) { .ust .dil { display: none; } }
+.ac-auth { position: relative; } .ac-auth > .dil { position: absolute; top: 12px; right: 12px; z-index: 2; }
 #adresOpen[hidden] { display: none; }
 /* yasal.html: sayfa kaymaz, metin kendi kutusunda kayar */
 @media screen and (min-height: 560px) {

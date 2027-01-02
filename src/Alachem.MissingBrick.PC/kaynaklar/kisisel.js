@@ -24,7 +24,7 @@
   async function api(yol, govde) {
     const r = await fetch(yol, govde === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(govde) });
     let x = {}; try { x = await r.json() } catch (_) { }
-    if (!r.ok) throw Object.assign(Error(x.error || 'Hata ' + r.status), { durum: r.status });
+    if (!r.ok) throw Object.assign(Error(x.error || 'Hata ' + r.status), { durum: r.status, kod: x.kod === true });
     return x;
   }
   const bildir = (m, tur = 'bilgi') => window.alachemBildir ? window.alachemBildir(m, tur, tur === 'bilgi' ? 3500 : 8000) : alert(m);
@@ -77,7 +77,7 @@
     kod: `<form data-ks-form="kod"><h3>Yeni şifreni koy</h3><p class="small">Yöneticinin verdiği kodu yaz. Kod 30 dakika geçerlidir ve bir kez kullanılır.</p>
       <label>Kullanıcı adı<input name="username" required maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label>Kod<input name="code" class="ks-kod" required maxlength="20" pattern="[\\s\\-]*([2-9A-HJ-NP-Za-hj-np-z][\\s\\-]*){8}" title="8 harf ve rakam, örnek: ABCD-2345" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label>
-      <label>Yeni şifre<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="En az 12 karakter"></label>
+      <label>Yeni şifre<input name="password" type="password" required minlength="15" maxlength="256" autocomplete="new-password" placeholder="En az 15 karakter"></label>
       <label>Yeni şifre (tekrar)<input name="again" type="password" required maxlength="256" autocomplete="new-password"></label>
       <button class="primary">Şifreyi değiştir</button><p class="msg" role="status"></p></form>`,
   };
@@ -86,11 +86,12 @@
       ? `<form data-ks-form="kayit"><label>Ad soyad<input name="name" required maxlength="100" autocomplete="name"></label>
          <label>Kullanıcı adı<input name="username" required pattern="[a-z0-9_.@+\\-]{3,100}" autocomplete="username" title="küçük harf, rakam, . _ @ + -"></label>
          <div class="ks-grid2"><label>E-posta<input name="email" type="email" maxlength="200" autocomplete="email"></label><label>Telefon<input name="phone" maxlength="40" autocomplete="tel"></label></div>
-         <label>Parola<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="En az 12 karakter"></label>
+         <label>Parola<input name="password" type="password" required minlength="15" maxlength="256" autocomplete="new-password" placeholder="En az 15 karakter"></label>
          ${yasalOnay()}<button class="primary">Kayıt ol</button><p class="msg"></p>
          <p class="small">Hesabınız hemen açılır. Hesap yalnız ${e(durum?.appName)} içindir; ALACHEM hesabınızdan ayrıdır.</p></form>`
       : `<form data-ks-form="giris"><label>Kullanıcı adı<input name="username" required autocomplete="username" autofocus></label>
          <label>Parola<input name="password" type="password" required autocomplete="current-password"></label>
+         <label data-ks-kod hidden>Doğrulama kodu<input name="code" maxlength="20" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" placeholder="6 hane ya da yedek kod"></label>
          <label class="ks-hatirla"><input type="checkbox" name="remember" ${hatirlaOku() === '0' ? '' : 'checked'}> Beni hatırla</label>
          <button class="primary">Giriş yap</button><p class="msg" role="status"></p><button type="button" class="ghost ks-unuttum" data-ks-kip="unuttum">Şifremi unuttum</button></form>`);
   }
@@ -119,15 +120,17 @@
       }
       if (f.dataset.ksForm === 'giris') {
         const hatirla = !!f.querySelector('[name=remember]')?.checked; hatirlaYaz(hatirla ? '1' : '0');
-        await api('/api/hesap/giris', { username: d.username, password: d.password, remember: hatirla }); pencereOturumuYaz(); location.reload(); return
+        await api('/api/hesap/giris', { username: d.username, password: d.password, remember: hatirla, code: d.code || undefined }); pencereOturumuYaz(); location.reload(); return
       }
       // Sunucu daha eskiyse onun istediği metin sürümü gider, yoksa kayıt kapanırdı
       if (d.consent && durum?.legal && durum.legal < d.consent) d.consent = durum.legal;
       const r = await api('/api/hesap/kayit', d);
       if (r.status === 'etkin') { pencereOturumuYaz(); location.reload(); return }
       msg.className = 'msg ok'; msg.textContent = 'Kaydınız alındı; şimdi giriş yapabilirsiniz.'; f.reset();
-    } catch (err) { msg.textContent = err.durum ? err.message : 'Sunucuya ulaşılamıyor. Biraz sonra yeniden dene.' }
-    finally { dugme.disabled = false }
+    } catch (err) {
+      const k = f.querySelector('[data-ks-kod]'); if (k && err.kod) k.hidden = false; if (k && !k.hidden) { k.lastElementChild.value = ''; k.lastElementChild.focus() }
+      msg.textContent = err.durum ? err.message : 'Sunucuya ulaşılamıyor. Biraz sonra yeniden dene.'
+    } finally { dugme.disabled = false }
   }
   /** Eski sunucu bu uçları bilmez. */
   async function sifre(yol, govde) { try { await api('/api/sifre/' + yol, govde) } catch (err) { if ([401, 404, 405].includes(err.durum)) err.message = 'Sunucunun güncellenmesi gerekiyor.'; throw err } }
@@ -163,6 +166,7 @@
       <p class="lead">${durum?.required ? 'Bu uygulama hesapla kullanılır.' : 'Hesap isteğe bağlı: kişisel bilgileriniz ve tercihleriniz hesabınızda saklanır.'}</p>
       <div class="ks-auth-host">${sekmeler(durum && !durum.hasAdmin ? 'kayit' : kip)}${formHtml(durum && !durum.hasAdmin ? 'kayit' : kip)}</div>
       ${durum?.required ? '' : '<p class="small"><button type="button" class="ghost sm" data-ks="misafir">Hesapsız devam et</button></p>'}${yasalBag()}<p class="giris-surum" id="girisSurum"></p></div></section></div>`;
+    g.firstElementChild.append(window.Dil.dugme());
     window.MB_PC.durum().then(pc => { g.querySelector('#girisSurum').textContent = pc?.surum ? `Sürüm ${pc.surum} · sunucu ${durum?.surum || '—'}` : `Sürüm ${durum?.surum || '—'}`; });
     g.classList.remove('hidden');
   }
@@ -172,8 +176,8 @@
     const yer = document.querySelector('[data-kisisel="hesap"]'); if (!yer) return;
     if (!durum.me) { yer.innerHTML = `<button type="button" class="sm" data-ks="giris-ac">Giriş yap</button>`; return }
     const bas = durum.me.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toLocaleUpperCase('tr');
-    yer.innerHTML = `<details class="ks-hesap"><summary title="${e(durum.me.name)}"><span class="ac-avatar">${e(bas)}</span></summary><div class="fam-menu ks-hesap-menu">
-      <div class="ks-hesap-bas"><b>${e(durum.me.name)}</b><small>${durum.me.admin ? 'Yönetici' : 'Kullanıcı'} · ${e(durum.me.username)}</small></div>
+    yer.innerHTML = `<details class="ks-hesap"><summary translate="no" title="${e(durum.me.name)}"><span class="ac-avatar">${e(bas)}</span></summary><div class="fam-menu ks-hesap-menu">
+      <div class="ks-hesap-bas"><b translate="no">${e(durum.me.name)}</b><small>${durum.me.admin ? 'Yönetici' : 'Kullanıcı'} · <span translate="no">${e(durum.me.username)}</span></small></div>
       <button type="button" data-ks="profil">Hesabım ve kişisel bilgiler</button>
       ${durum.me.admin ? '<button type="button" data-ks="hesaplar">Hesaplar</button><button type="button" data-ks="denetim">Denetim kaydı</button>' : ''}
       <label class="ks-tema">Tema<select data-kisisel="tema"><option value="auto">Sistem</option><option value="light">Açık</option><option value="dark">Koyu</option></select></label>
@@ -196,7 +200,8 @@
       <label>Adres<textarea name="p_adres" rows="2" maxlength="400">${e(pr.adres)}</textarea></label>
       <label>Notlar<textarea name="p_not" rows="3" maxlength="2000">${e(pr.not)}</textarea></label>
       <p class="small">Kişisel bilgiler yalnız bu uygulamanın veritabanında, hesabınızda durur. Hesap açılışı: ${ts(p.olusturma)} · son giriş: ${ts(p.son_giris)}</p>
-      <div class="actions"><button type="button" class="danger" data-ks="kapat-ac">Hesabımı kapat</button><button type="button" data-ks="parola">Parola değiştir</button><button class="primary">Kaydet</button></div></form>`);
+      <div class="actions"><button type="button" data-ks="oturumlar">Açık oturumlar</button><button type="button" data-ks="verilerim">Verilerimi indir</button></div>
+      <div class="actions"><button type="button" class="danger" data-ks="kapat-ac">Hesabımı sil</button><button type="button" data-ks="iki-adim">İki adımlı giriş</button><button type="button" data-ks="parola">Parola değiştir</button><button class="primary">Kaydet</button></div></form>`);
     s.querySelector('form').addEventListener('submit', async ev => {
       ev.preventDefault(); const d = Object.fromEntries(new FormData(ev.target));
       // Yalnız değişen alanlar, ekrandaki eski değerleriyle gider: başka pencerede yapılan değişiklik ezilmez.
@@ -208,18 +213,43 @@
   }
   function parolaAc() {
     const s = pencere('Parola değiştir', `<form><label>Mevcut parola<input name="current" type="password" required autocomplete="current-password"></label>
-      <label>Yeni parola<input name="new" type="password" required minlength="12" autocomplete="new-password"></label><div class="actions"><button class="primary">Değiştir</button></div></form>`);
+      <label>Yeni parola<input name="new" type="password" required minlength="15" autocomplete="new-password"></label><div class="actions"><button class="primary">Değiştir</button></div></form>`);
     s.querySelector('form').addEventListener('submit', async ev => { ev.preventDefault(); try { await api('/api/hesap/parola', Object.fromEntries(new FormData(ev.target))); bildir('Parola değişti; diğer oturumlar kapatıldı.'); pencereKapat() } catch (err) { bildir(err.message, 'hata') } });
   }
+  // İki adımlı giriş: parola, karekod ve ilk kod, yedek kodlar; açıksa kapatma
+  async function ikiAdimAc() {
+    const { kalan } = await api('/api/hesap/iki-adim'), kodAlani = '<label>Doğrulama kodu<input name="code" required maxlength="20" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" placeholder="6 hane ya da yedek kod"></label>', parolaAlani = '<label>Parolanız<input name="password" type="password" required autocomplete="current-password"></label>';
+    const form = (ad, ic, yol, sonra) => { const s = pencere(ad, `<form>${ic}</form>`); s.querySelector('input').focus(); s.querySelector('form').addEventListener('submit', async ev => { ev.preventDefault(); const b = s.querySelector('.actions button'); b.disabled = true; try { await sonra(await api('/api/hesap/iki-adim/' + yol, Object.fromEntries(new FormData(ev.target)))) } catch (err) { bildir(err.message, 'hata') } finally { b.disabled = false } }) };
+    if (kalan !== null) return form('İki adımlı giriş açık', `<p>Kalan yedek kod: ${kalan}</p><p>Kapatırsanız girişte yalnız parolanız sorulur.</p>${parolaAlani}${kodAlani}<div class="actions"><button class="danger">Kapat</button></div>`, 'kapat', () => { pencereKapat(); bildir('İki adımlı giriş kapandı.') });
+    form('İki adımlı girişi aç', `<p>Girişte parolanızdan sonra telefonunuzdaki doğrulama uygulamasının kodu da sorulur. Google Authenticator, Microsoft Authenticator gibi bir uygulama yeter.</p>${parolaAlani}<div class="actions"><button class="primary">Devam</button></div>`, 'baslat', b => {
+      form('Uygulamanıza ekleyin', `<p>Karekodu doğrulama uygulamanızla okutun. Okutamıyorsanız anahtarı elle yazın:</p><div class="ks-kare"></div><p translate="no" style="text-align:center;user-select:all;overflow-wrap:anywhere"><code>${e(b.secret.match(/.{4}/g).join(' '))}</code></p>${kodAlani}<div class="actions"><button class="primary">Etkinleştir</button></div>`, 'ac', s => {
+        const p = pencere('Yedek kodlarınız', `<p>Telefonunuz yanınızda yoksa bunlarla girersiniz. Her biri bir kez geçer. Şimdi saklayın, bir daha gösterilmez.</p><pre translate="no" style="text-align:center;user-select:all;line-height:1.7">${s.codes.map(e).join('\n')}</pre><div class="actions"><button type="button" class="primary">Dosyaya kaydet</button></div>`);
+        p.querySelector('.actions button').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['MissingBrick · ' + durum.me.username + '\r\n' + s.codes.join('\r\n') + '\r\n'], { type: 'text/plain' })); a.download = 'missingbrick-yedek-kodlar.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) };
+      });
+      const kare = document.importNode(new DOMParser().parseFromString(b.qr, 'image/svg+xml').documentElement, true); kare.setAttribute('role', 'img'); kare.setAttribute('aria-label', 'Karekod'); kare.style.cssText = 'display:block;margin:0 auto;width:200px;height:200px;border-radius:8px'; document.querySelector('.ks-kare').append(kare);
+    });
+  }
   function kapatAc() {
-    const s = pencere('Hesabımı kapat', `<form><p>Hesabınız kapanır, kişisel bilgileriniz (e-posta, telefon, profil) silinir. Bu işlem geri alınamaz.</p><p><b>Projeleriniz ve PDF’leriniz silinmez.</b> Silinmesini istiyorsanız önce kütüphaneden projelerinizi silin. Denetim kaydı da kalır.</p>
-      <label>Parolanız<input name="password" type="password" required autocomplete="current-password"></label><div class="actions"><button class="danger">Hesabı kapat</button></div></form>`);
+    const s = pencere('Hesabımı sil', `<form><p>Hesabınız, kişisel bilgileriniz, projeleriniz, parça listeleriniz ve yalnız sizin kullandığınız PDF’ler kalıcı olarak silinir.</p><p><b>Bu işlem geri alınamaz.</b> Saklamak istediğiniz varsa önce verilerinizi indirin. Yedeklerdeki kopya, yedeğin süresi dolunca silinir.</p>
+      <label>Parolanız<input name="password" type="password" required autocomplete="current-password"></label><div class="actions"><button class="danger">Hesabımı kalıcı sil</button></div></form>`);
     s.querySelector('form').addEventListener('submit', async ev => { ev.preventDefault(); try { await api('/api/hesap/kapat', Object.fromEntries(new FormData(ev.target))); location.reload() } catch (err) { bildir(err.message, 'hata') } });
+  }
+  async function oturumlarAc() {
+    const l = await api('/api/hesap/oturumlar');
+    pencere('Açık oturumlar', `<p class="small">Hesabınızın açık olduğu cihazlar. Tanımadığınız varsa kapatın ve parolanızı değiştirin.</p><div class="ks-tablo"><table><thead><tr><th>Cihaz</th><th>Son kullanım</th><th></th></tr></thead><tbody>
+      ${l.map(o => `<tr><td translate="no">${e(cihazAdi(o.tarayici))}</td><td>${ts(o.son_kullanim)}${o.ip ? `<br><small>${e(o.ip)}</small>` : ''}</td><td class="ks-islem">${o.bu ? '<small>Bu cihaz</small>' : `<button type="button" class="sm danger" data-ks="oturum-kapat" data-id="${e(o.id)}">Kapat</button>`}</td></tr>`).join('')}
+      </tbody></table></div>${l.length > 1 ? '<div class="actions"><button type="button" class="danger" data-ks="oturum-kapat" data-id="">Diğerlerinin hepsini kapat</button></div>' : ''}`);
+  }
+  const cihazAdi = t => [/iPhone/.test(t) ? 'iPhone' : /iPad/.test(t) ? 'iPad' : /Android/.test(t) ? 'Android' : /Windows/.test(t) ? 'Windows' : /Mac OS/.test(t) ? 'Mac' : /Linux/.test(t) ? 'Linux' : '', /Edg/.test(t) ? 'Edge' : /Firefox|FxiOS/.test(t) ? 'Firefox' : /Chrome|CriOS/.test(t) ? 'Chrome' : /Safari/.test(t) ? 'Safari' : ''].filter(Boolean).join(' · ') || 'Bilinmeyen cihaz';
+  async function verilerimIndir() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(await api('/api/hesap/verilerim'), null, 2)], { type: 'application/json' }));
+    a.download = 'missingbrick-verilerim.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
   const DURUM = { etkin: 'Etkin', kapali: 'Kapalı' };
   async function hesaplarAc() {
     const l = await api('/api/hesap/hesaplar');
-    const satir = h => `<tr><td><b>${e(h.ad)}</b><br><small>${e(h.kullanici_adi)}${h.eposta ? ' · ' + e(h.eposta) : ''}</small></td><td>${h.duzey === 'yonetici' ? 'Yönetici' : 'Kullanıcı'}</td>
+    const satir = h => `<tr><td translate="no"><b>${e(h.ad)}</b><br><small>${e(h.kullanici_adi)}${h.eposta ? ' · ' + e(h.eposta) : ''}</small></td><td>${h.duzey === 'yonetici' ? 'Yönetici' : 'Kullanıcı'}</td>
       <td><span class="tag t-${e(h.durum)}">${DURUM[h.durum] || e(h.durum)}</span></td><td>${ts(h.son_giris)}</td><td class="num">${h.oturum}</td>
       <td class="ks-islem">${h.id === durum?.me?.id ? '<small>Siz</small>' : h.durum === 'etkin' ? `<button class="sm danger" data-ks-karar="${h.id}" data-durum="kapali">Kapat</button>` : `<button class="sm" data-ks-karar="${h.id}" data-durum="etkin">Aç</button>`}</td></tr>`;
     const s = pencere('Hesaplar', `<div class="ks-tablo"><table><thead><tr><th>Kişi</th><th>Düzey</th><th>Durum</th><th>Son giriş</th><th class="num">Oturum</th><th></th></tr></thead><tbody>${l.map(satir).join('') || '<tr><td colspan="6" class="empty">Hesap yok.</td></tr>'}</tbody></table></div>`, true);
@@ -235,7 +265,7 @@
   async function denetimAc() {
     const l = await api('/api/hesap/denetim');
     pencere('Denetim kaydı', `<p class="small">Son 300 işlem: girişler, kayıtlar, hesap kararları ve uygulama işlemleri.</p><div class="ks-tablo"><table><thead><tr><th>Zaman</th><th>Kişi</th><th>İşlem</th><th>Hedef</th><th>IP</th></tr></thead><tbody>
-      ${l.map(d => `<tr><td>${ts(d.zaman)}</td><td>${e(d.kisi)}</td><td><code>${e(d.olay)}</code></td><td>${e(d.hedef || '')}</td><td>${e(d.ip || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Kayıt yok.</td></tr>'}</tbody></table></div>`, true);
+      ${l.map(d => `<tr><td>${ts(d.zaman)}</td><td translate="no">${e(d.kisi)}</td><td translate="no"><code>${e(d.olay)}</code></td><td translate="no">${e(d.hedef || '')}</td><td>${e(d.ip || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Kayıt yok.</td></tr>'}</tbody></table></div>`, true);
   }
   document.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-ks]'); if (!b) return;
@@ -245,7 +275,11 @@
       else if (ne === 'misafir') { document.getElementById('kisiselKapi')?.classList.add('hidden'); document.querySelectorAll('[data-kisisel-app]').forEach(x => x.classList.remove('hidden')); hazir() }
       else if (ne === 'profil') { b.closest('details')?.removeAttribute('open'); await profilAc() }
       else if (ne === 'parola') parolaAc();
+      else if (ne === 'iki-adim') await ikiAdimAc();
       else if (ne === 'kapat-ac') kapatAc();
+      else if (ne === 'oturumlar') await oturumlarAc();
+      else if (ne === 'oturum-kapat') { await api('/api/hesap/oturumlar/kapat', { id: b.dataset.id }); await oturumlarAc() }
+      else if (ne === 'verilerim') await verilerimIndir();
       else if (ne === 'hesaplar') { b.closest('details')?.removeAttribute('open'); await hesaplarAc() }
       else if (ne === 'denetim') { b.closest('details')?.removeAttribute('open'); await denetimAc() }
       else if (ne === 'cikis') { if (!await window.MB_PC.cikisSor()) return; try { await api('/api/hesap/cikis', {}) } catch (err) { if (![502, 503, 504].includes(err.durum)) throw err } location.reload() }

@@ -1,5 +1,5 @@
 /* =====================================================================================================
-   MissingBrick Studio: BrickLab ile aynı dil (koyu zemin, tek vurgu tuğla sarısı, 1 px çizgili yuvarlak kartlar).
+   MissingBrick: BrickLab ile aynı dil (koyu zemin, tek vurgu tuğla sarısı, 1 px çizgili yuvarlak kartlar).
    Görünüş Alachemin ailesinden (pro.css): düz yüzey, ince kenar, renkli simgeler; üstte şerit, altta ortada menü. --cubuk: yüzen menünün alttan kapladığı yer. CSP: satır içi stil yok.
    ===================================================================================================== */
 :root {
@@ -270,6 +270,7 @@ html[data-density="compact"] .parts-table td { padding-block: 3px; }
 .kart-eylem { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 .dipnot { font-size: 12px; line-height: 1.55; }
 .olcu { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.olcu > p { grid-column: 1 / -1; }
 .olcu > div { padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r); }
 .olcu dd { font: 600 19px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .olcu dt { color: var(--muted); font-size: 11px; margin-top: 2px; }

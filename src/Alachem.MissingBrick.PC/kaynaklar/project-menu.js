@@ -155,7 +155,7 @@ window.sonrakiYer = () => {
   return { ...y, yazi: iniyor || (y.proje ? `${y.sira}. kitapçığa devam et` : `${y.sira}. kitapçığı indir`), kisa: iniyor || (y.proje ? `${y.sira}. kitapçık ›` : `${y.sira}. kitapçığı indir ↓`),
     git: () => y.proje ? setAc(y.proje, 'ilk') : MB_KITAPCIK.indir(p.set_num, y.sira) };
 };
-// Set tek ekrandır: solda kitapçık, sağda parçalar. sayfa: 'ilk' | 'son' (öbür kitapçıktan geçerken)
+// Set tek ekrandır: solda kitapçık, sağda parçalar. sayfa: 'ilk' | 'son' (öbür kitapçıktan geçerken) ya da sayfa sırası (dil değişince, kabuk.js)
 async function setAc(project, sayfa) {
   if (isBusy) return;
   if (project.ownerless) { assignProject(project); return; }
@@ -163,11 +163,11 @@ async function setAc(project, sayfa) {
   let opened = false;
   try {
     await openProject(project.id);
-    if (sayfa) { page = sayfa === 'son' ? pages - 1 : 0; showPage(); }
+    if (sayfa != null) { page = sayfa === 'son' ? pages - 1 : Math.min(Number(sayfa) || 0, pages - 1); showPage(); }
     library.hidden = true;
     projectView.hidden = false;
     document.querySelector('.inventory-body').scrollTop = 0; sayfaIsaretle(true);   // önceki setin kaydığı yer kalmasın; liste kaldığın sayfadan açılır
-    if (!sayfa) window.listeSayfasi();
+    if (sayfa == null) window.listeSayfasi();
     window.taraCiz?.(null);
     opened = true;
     if (!history.state?.set) history.pushState({ set: true }, '');   // telefonun geri tuşu Setlerim'e döndürür (kabuk.js)

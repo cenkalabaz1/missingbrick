@@ -53,7 +53,7 @@
     } finally { clearTimeout(sayac) }
     if (baglantiYok) {
       baglantiYok = false;
-      document.querySelectorAll('.ab-toast.ab-hata').forEach(t => { if (t.textContent.includes('ulaşılamadı')) t.remove() });
+      document.querySelectorAll('.ab-toast.ab-hata').forEach(t => { if ((window.Dil?.asil(t) ?? t.textContent).includes('ulaşılamadı')) t.remove() });
       bildir('Bağlantı yeniden kuruldu.', 'bilgi', 4000)
     }
     if (r.status >= 500) {

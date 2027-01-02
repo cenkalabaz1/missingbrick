@@ -1,4 +1,5 @@
 using System.Drawing;
+using KurOrtak;
 using Microsoft.Win32;
 using Alachem.MissingBrick.Paket;
 
@@ -68,10 +69,15 @@ public sealed class KurulumTest : IDisposable
     readonly KurYerleri _yer; readonly Kurulum _k; readonly string _setup;
     public KurulumTest()
     {
-        _yer = new(Path.Combine(_kok, "Program"), Path.Combine(_kok, "Veri"), Path.Combine(_kok, "Masaustu"), Path.Combine(_kok, "Baslat"), _kayit); _k = new(_yer, 24973);
+        _yer = new(Path.Combine(_kok, "Program"), Path.Combine(_kok, "Veri"), Path.Combine(_kok, "Masaustu"), Path.Combine(_kok, "Baslat"), _kayit); _k = Yap(_yer);
         Directory.CreateDirectory(_kok); _setup = Path.Combine(_kok, "MissingBrick-Kur.exe"); File.WriteAllText(_setup, "bir");
     }
     public void Dispose() { Registry.CurrentUser.DeleteSubKeyTree(_kayit, false); Directory.Delete(_kok, true); }
+    static void Baglanti(string yer, string hedef)
+    {
+        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe") { ArgumentList = { "/d", "/c", "mklink", "/J", yer, hedef }, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!; p.WaitForExit(); Assert.Equal(0, p.ExitCode);
+    }
+    static Kurulum Yap(KurYerleri y, Func<string, bool>? calisir = null, Func<string, Action<string>, IProgramIsi>? is_ = null) => new(y, 24973) { Calisir = calisir ?? (_ => true), IsAc = is_ ?? KurYerleri.Uygulama.Ac };
     object? Kayit(string ad) { using var a = Registry.CurrentUser.OpenSubKey(_kayit); return a?.GetValue(ad); }
     static readonly Uri A = SunucuAdresi.Coz("a.b.ts.net")!;
 
@@ -114,15 +120,50 @@ public sealed class KurulumTest : IDisposable
     [Fact] public void YaridaKalanKurulum_EskisiDurur()
     {
         _k.Kur(_setup, A, false); using (var a = Registry.CurrentUser.OpenSubKey(_kayit, true)!) a.SetValue("DisplayVersion", "1.0.0"); File.WriteAllText(_setup, "iki");
-        // Exe yerine geçtikten sonraki adım olmuyor
-        var l = Path.Combine(_yer.Program, "LISANSLAR.md"); File.Delete(l); Directory.CreateDirectory(l);
-        Assert.Throws<Kurulum.KurHatasi>(() => _k.Kur(_setup, null, false)); Assert.Equal("bir", File.ReadAllText(_yer.Exe)); Assert.Equal("1.0.0", _k.KuruluSurum); Assert.False(File.Exists(_yer.Exe + ".yeni")); Assert.Equal(A, PcAyar.Oku(_yer.Veri, 1).Hedef);
-        Directory.Delete(l);
-        // Exe hiç değişemiyor (başka program tutuyor)
-        using (File.Open(_yer.Exe, FileMode.Open, FileAccess.Read, FileShare.Read)) Assert.Throws<Kurulum.KurHatasi>(() => _k.Kur(_setup, null, false)); Assert.Equal("bir", File.ReadAllText(_yer.Exe)); Assert.False(File.Exists(_yer.Exe + ".eski"));
-        // Yanda kalan yarım dosya sonraki kurulumu bozmaz; eskisi yeni sürüm açılana dek durur
-        File.WriteAllText(_yer.Exe + ".yeni", "yar"); _k.Kur(_setup, null, false); Assert.Equal("iki", File.ReadAllText(_yer.Exe)); Assert.Equal("bir", File.ReadAllText(_yer.Exe + ".eski")); Assert.Equal(Surum.Bu, _k.KuruluSurum);
-        _k.EskiyiSil(); Assert.False(File.Exists(_yer.Exe + ".eski"));
+        void Durur() { Assert.Equal("bir", File.ReadAllText(_yer.Exe)); Assert.Equal("1.0.0", _k.KuruluSurum); Assert.Equal(A, PcAyar.Oku(_yer.Veri, 1).Hedef); foreach (var x in new[] { ".yeni", ".eski", ".yarim" }) Assert.False(Path.Exists(_yer.Program + x)); }
+        // Yeni sürüm çalışmıyor
+        Assert.Contains("çalışmadı", Assert.Throws<Kurulum.KurHatasi>(() => Yap(_yer, _ => false).Kur(_setup, null, false)).Message); Durur();
+        // Yer değiştirdikten sonraki adım (kısayol) olmuyor
+        File.WriteAllText(_yer.Masaustu, "klasör değil"); Assert.Throws<Kurulum.KurHatasi>(() => _k.Kur(_setup, null, true)); Durur(); File.Delete(_yer.Masaustu);
+        // Exe'yi başka program tutuyor
+        using (File.Open(_yer.Exe, FileMode.Open, FileAccess.Read, FileShare.Read)) Assert.Throws<Kurulum.KurHatasi>(() => _k.Kur(_setup, null, false)); Durur();
+        // Elektrik yer değiştirirken kesildi: denenmemiş yenisi değil, .eski'deki sağlam sürüm tutulur
+        Directory.Move(_yer.Program, _yer.Program + ".eski"); Directory.CreateDirectory(_yer.Program); File.WriteAllText(_yer.Exe, "yarım"); File.WriteAllText(_yer.Program + ".yarim", "");
+        Assert.Throws<Kurulum.KurHatasi>(() => Yap(_yer, _ => false).Kur(_setup, null, false)); Durur();
+        _k.Kur(_setup, null, false); Assert.Equal("iki", File.ReadAllText(_yer.Exe)); Assert.Equal(Surum.Bu, _k.KuruluSurum); Assert.False(Directory.Exists(_yer.Program + ".eski"));
+    }
+
+    [Fact] public void EskiYerdenTasima_TekKayit_VeriVeBaskaKlasorDurur()
+    {
+        var eski = Path.Combine(_kok, "Programs", "MissingBrick"); var sabit = Path.Combine(_kok, "Sabit"); var ilk = _yer with { EskiProgram = eski, Sabitler = [sabit] };
+        Yap(ilk with { Program = eski }).Kur(_setup, A, true); File.WriteAllText(Path.Combine(eski, "WebView2Loader.dll.yeni"), "x"); File.WriteAllText(Path.Combine(_kok, "Programs", "komsu.txt"), "x");
+        Directory.CreateDirectory(sabit); File.Copy(Path.Combine(_yer.Baslat, "MissingBrick.lnk"), Path.Combine(sabit, "MissingBrick.lnk")); File.WriteAllText(_setup, "iki");
+        KurYerleri Y() => KurYerleri.Kayitli(ilk); string Hedef(string k) => Kisayol.Hedef(Path.Combine(k, "MissingBrick.lnk")); var klasorler = new[] { _yer.Baslat, _yer.Masaustu, sabit };
+        Assert.Equal((_yer.Program, eski), (Y().Program, Y().Tasinacak)); Assert.True(Yap(Y()).Kurulu); Assert.True(Yap(Y()).MasaustuVar); Assert.Equal(Surum.Bu, Yap(Y()).KuruluSurum);
+        // İzin verilmedi, yenisi çalışmadı: eski yer, kısayol ve kayıt olduğu gibi
+        foreach (var k in new[] { Yap(Y(), is_: (_, _) => throw new AdimHatasi("Yönetici izni verilmedi.")), Yap(Y(), _ => false) })
+        {
+            Assert.Throws<Kurulum.KurHatasi>(() => k.Kur(_setup, null, true)); Assert.Equal("bir", File.ReadAllText(Path.Combine(eski, KurYerleri.ExeAdi))); Assert.Equal(eski, Kayit("InstallLocation")); Assert.False(Directory.Exists(_yer.Program));
+            foreach (var x in klasorler) Assert.Equal(Path.Combine(eski, KurYerleri.ExeAdi), Hedef(x), true);
+        }
+        Yap(Y()).Kur(_setup, null, true); Assert.Equal("iki", File.ReadAllText(_yer.Exe)); Assert.False(Directory.Exists(eski)); Assert.True(File.Exists(Path.Combine(_kok, "Programs", "komsu.txt")));
+        foreach (var x in klasorler) { Assert.Equal(_yer.Exe, Hedef(x), true); Assert.Single(Directory.GetFiles(x)); }
+        Assert.Equal(_yer.Program, Kayit("InstallLocation")); Assert.Contains(_yer.Exe, (string)Kayit("UninstallString")!); Assert.Null(Y().Tasinacak); Assert.Equal(A, PcAyar.Oku(_yer.Veri, 1).Hedef);
+        // Kullanıcının kendi seçtiği klasör taşınmaz
+        Yap(Y()).Kaldir(false); var secilen = Path.Combine(_kok, "D", "MissingBrick"); Yap(ilk with { Program = secilen }).Kur(_setup, null, false); Assert.Equal((secilen, null), (Y().Program, Y().Tasinacak));
+    }
+
+    [Fact] public void Kaldir_VeriVeYedekAyri_KomsuVeBaglantiDurur()
+    {
+        _k.Kur(_setup, A, false); var komsu = Path.Combine(_kok, "Veri2", "pencere"); Directory.CreateDirectory(komsu); File.WriteAllText(Path.Combine(komsu, "benim"), "x");
+        var yedek = Path.Combine(_yer.Yedekler, "missingbrick-20270101-030000.tar.age"); Directory.CreateDirectory(_yer.Yedekler); File.WriteAllText(yedek, "y"); File.WriteAllText(Path.Combine(_yer.Yedekler, "benim.txt"), "x");
+        Baglanti(Path.Combine(_yer.Veri, "pencere"), komsu);   // içerideki bağlantının kendisi silinir, gösterdiği durur
+        _k.Kaldir(false); Assert.True(File.Exists(Path.Combine(_yer.Veri, "ayar.json"))); Assert.True(File.Exists(yedek)); Assert.False(Directory.Exists(_yer.Program));
+        _k.Kur(_setup, null, false); Assert.Equal(A, PcAyar.Oku(_yer.Veri, 1).Hedef);   // yeniden kurunca kaldığı yerden
+        _k.Kaldir(true); Assert.False(Directory.Exists(_yer.Veri)); Assert.True(File.Exists(yedek)); Assert.True(File.Exists(Path.Combine(komsu, "benim")));
+        _k.Kaldir(false, true); Assert.False(File.Exists(yedek)); Assert.True(File.Exists(Path.Combine(_yer.Yedekler, "benim.txt")));
+        // Veri klasörünün kendisi bağlantıysa silinmez
+        File.WriteAllText(Path.Combine(_kok, "Veri2", "ayar.json"), "x"); Baglanti(_yer.Veri, Path.Combine(_kok, "Veri2")); Assert.Contains("bağlantı", Assert.Throws<Kurulum.KurHatasi>(() => _k.Kaldir(true)).Message); Assert.True(File.Exists(Path.Combine(_kok, "Veri2", "ayar.json"))); Directory.Delete(_yer.Veri);
     }
 
     [Fact] public void TamSurumunKisayolu_Durur()

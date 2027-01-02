@@ -45,7 +45,7 @@ sealed class Sihirbaz : Form
             try { kurulum.KlasorSec(d.SelectedPath); yol.Text = kurulum.Klasor; } catch (Kurulum.KurHatasi e) { MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         };
         var yer = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new(0, 0, 0, 14) }; yer.Controls.AddRange(yol, gozat);
-        _sayfalar[Sayfa.Yer] = Dizi(Yazi("MissingBrick şu klasöre kurulacak:"), yer, Yazi("Gereken yer: yaklaşık " + Math.Max(1, new FileInfo(_exe).Length >> 20) + " MB"), _masaustu, Yazi("\nBaşlamak için " + (yeni ? "Kur" : "Güncelle") + " düğmesine bas."));
+        _sayfalar[Sayfa.Yer] = Dizi(Yazi("MissingBrick şu klasöre kurulacak:"), yer, Yazi("Gereken yer: yaklaşık " + Math.Max(1, new FileInfo(_exe).Length >> 20) + " MB" + (KurYerleri.Uygulama.ProgramFilesta(kurulum.Klasor) ? "\nWindows yönetici izni isteyecek." : "") + (kurulum.Tasinacak is { } t ? "\nEski yerindeki program kaldırılır, verilerin durur: " + t : "")), _masaustu, Yazi("\nBaşlamak için " + (yeni ? "Kur" : "Güncelle") + " düğmesine bas."));
         _sayfalar[Sayfa.Kuruluyor] = Dizi(Yazi("Dosyalar kopyalanıyor. Birkaç saniye sürer."), new ProgressBar { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 25, Size = new(500, 20) });
         _sayfalar[Sayfa.Son] = Dizi(_sonuc, _tailscale, _ac);
 
@@ -78,10 +78,10 @@ sealed class Sihirbaz : Form
     // Yalnız programın gerçekten yaptığı yazılır; davranış değişirse burası da değişir
     static readonly (string Baslik, string Metin)[] Maddeler =
     [
-        ("Ne kurulur", "MissingBrick uygulaması yalnız senin Windows hesabına kurulur. Yönetici izni istenmez, Windows ayarları değiştirilmez. Başlat menüsüne, istersen masaüstüne kısayol konur."),
+        ("Ne kurulur", "MissingBrick Program Files klasörüne kurulur; Windows bunun için bir kez yönetici izni ister. İzni yalnız dosyaları koyan adım kullanır, program yetkisiz çalışır. Başlat menüsüne, istersen masaüstüne kısayol konur."),
         ("Verilerin", "Projelerin, parça listelerin ve talimat PDF'lerin MissingBrick sunucusunda durur. Bu bilgisayarda yalnız ayarın, oturumun ve bağlantı yokken gönderilemeyen değişikliklerin tutulur."),
-        ("Güncellemeler", "Uygulama yeni sürüm olup olmadığını sunucuya kendiliğinden sorar. Yeni sürüm ancak sen Güncelle düğmesine basınca kurulur. İmzası doğrulanmayan sürüm kurulmaz."),
-        ("Kaldırma", "MissingBrick, Windows Ayarlar'daki Uygulamalar bölümünden kaldırılır. Bu bilgisayardaki ayarın da silinip silinmeyeceği o sırada sorulur; sunucudaki projelere dokunulmaz."),
+        ("Güncellemeler", "Uygulama yeni sürüm olup olmadığını sunucuya kendiliğinden sorar. Yeni sürüm ancak sen Güncelle düğmesine basınca kurulur. Windows yine izin ister; vermezsen eski sürüm çalışmayı sürdürür. İmzası doğrulanmayan sürüm kurulmaz."),
+        ("Kaldırma", "MissingBrick, Windows Ayarlar'daki Uygulamalar bölümünden kaldırılır. Verilerin durur; silinmesini istersen o pencerede ayrıca işaretlersin. Sunucudaki projelere dokunulmaz."),
         ("Lisanslar", "Kullanılan açık kaynak parçaların lisansları kurulum klasöründeki LISANSLAR.md dosyasındadır. Kullanım koşulları ve kişisel veri metinleri uygulamada Gizlilik bölümündedir.")
     ];
     static Panel Kosullar()

@@ -341,7 +341,7 @@
       window.sayfaAc?.('kutuphane');
     }]]);
     if (document.hidden && window.Notification?.permission === 'granted') {
-      try { new Notification('MissingBrick', {body: text}); } catch {}
+      try { new Notification('MissingBrick', {body: Dil.cevir(text)}); } catch {}
     }
   }
 

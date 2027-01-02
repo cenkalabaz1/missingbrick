@@ -92,6 +92,7 @@
       hedef.replaceChildren(govde);
       window.sayfaAc?.('parca');
     }
+    window.parcaAc.acik = { id, renk, onceki };   // dil değişince aynı parçaya dönülür (kabuk.js)
     try {
       const d = await getir(id, renk, 1);
       if (no !== istek) return;
@@ -104,5 +105,5 @@
     (yerinde ? govde.querySelector('#parcaRenk') : govde.querySelector('h1'))?.focus({ preventScroll: true });
   }
 
-  window.parcaAc = ({ id, renk } = {}) => id ? ac(String(id), renk == null ? '' : String(renk)) : undefined;
+  window.parcaAc = ({ id, renk, onceki: nereden } = {}) => { if (nereden) onceki = nereden; return id ? ac(String(id), renk == null ? '' : String(renk)) : undefined; };
 })();

@@ -1,4 +1,4 @@
-/* MissingBrick Studio markası: giriş ve hesap sayfalarında ortak alachem.css + kisisel.css'in üstüne yüklenir.
+/* MissingBrick markası: giriş ve hesap sayfalarında ortak alachem.css + kisisel.css'in üstüne yüklenir.
    Ortak dosyalar değişmez; yalnız değişkenler ve birkaç yüzey bu uygulama için yeniden boyanır (studio.css renkleri). */
 :root:not(#_), :root[data-theme]:not(#_) {
   color-scheme: light dark;

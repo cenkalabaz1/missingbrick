@@ -16,12 +16,12 @@ Setup'ta adres dolu gelsin: -Hedef https://ad.ağ.ts.net:49753 ya da setup'ın y
 Kurma (her PC):
   1. MissingBrick-Kur-<sürüm>.exe dosyasını aç. İmzasız olduğu için Windows uyarabilir: Ek bilgi, Yine de çalıştır.
      Yalnız kendi hazırladığın USB'deki dosyada böyle yap.
-  2. Tailscale yoksa sorulur, onaylarsan resmî kaynağından kurulur. Yönetici iznini yalnız o ister.
+  2. Tailscale yoksa sorulur, onaylarsan resmî kaynağından kurulur. Kurulum bundan ayrı olarak, programı Program Files'a koyarken bir kez yönetici izni ister.
      Saatin yanındaki Tailscale simgesinden bir kez giriş yap.
   3. İleri, koşulları kabul et, İleri, Kur, Son. Program ilk açılışta sunucu adresini sorar (setup'ın içinde varsa sormaz).
 
 Güncelleme: yeni setup'ı aç. Adres ve oturum durur. Anahtarlı sürümde programın içinden de olur.
 Adresi değiştirme: Alachem.MissingBrick.PC.exe --adres
-Kaldırma: Windows Ayarlar, Uygulamalar, MissingBrick. Sunucudaki projelere dokunulmaz; bu bilgisayardaki ayar ayrıca sorulur, inen yedekler silinmez.
+Kaldırma: Windows Ayarlar, Uygulamalar, MissingBrick. Sunucudaki projelere dokunulmaz; bu bilgisayardaki veriler ve inen yedekler, kaldırma penceresinde işaretlemezsen durur.
 
-Kurulan yer: %LOCALAPPDATA%\Programs\MissingBrick   Ayar ve pencere: %LOCALAPPDATA%\MissingBrickPC   Yedekler: %LOCALAPPDATA%\MissingBrickPC-Yedek
+Kurulan yer: %ProgramFiles%\MissingBrick (1.0.9 ve öncesi kendiliğinden oraya taşınır)   Ayar ve pencere: %LOCALAPPDATA%\MissingBrickPC   Yedekler: %LOCALAPPDATA%\MissingBrickPC-Yedek

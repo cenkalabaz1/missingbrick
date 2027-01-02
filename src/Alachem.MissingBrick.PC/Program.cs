@@ -1,13 +1,15 @@
 // MissingBrick PC uygulaması ve setup'ı (aynı exe).
 //   Alachem.MissingBrick.PC.exe             uygulamayı açar; pencere kapanınca çıkar
 //   Alachem.MissingBrick.PC.exe --adres     sunucu adresi penceresi
-//   Alachem.MissingBrick.PC.exe --kaldir [--sessiz] [--veriyi-sil]
+//   Alachem.MissingBrick.PC.exe --kaldir [--sessiz] [--veriyi-sil] [--yedekleri-sil]     --sessiz tek başına veri silmez
 //   MissingBrick-Kur-<sürüm>.exe            kurar ya da günceller; --kur ile de açılır. Sessiz: --kur --sessiz [--hedef https://ad.ağ.ts.net] [--masaustu-yok]
 //                                       --kur --sessiz --guncelle: açık uygulamayı kapatır, kurar, yeniden açar (Guncelle.cs başlatır); adres ve kısayol tercihi durur
 //   --check                             sürümü yazar
+//   --yonetici <boru>                   Program Files adımı; setup ve kaldırıcı kendisi açar (KurOrtak.cs)
 // --sessiz: pencere sormaz, ileti hata çıkışına yazılır. Çıkış: 0 tamam, 1 hata, 2 adres yanlış ya da yok, 3 kurulu olan daha yeni, 4 kapı dolu.
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using KurOrtak;
 using Microsoft.Web.WebView2.Core;
 using Alachem.MissingBrick.Paket;
 
@@ -21,23 +23,26 @@ static class Program
     [STAThread]
     static int Main(string[] arg)
     {
+        if (Yardimci.Istendi(arg)) return Yardimci.Calis(arg, KurYerleri.Uygulama, Kurulum.KendindenDoldur);
+        Environment.CurrentDirectory = Environment.SystemDirectory; // açtığımız programlar program klasörünü çalışma klasörü olarak devralıp kilitlemesin
         _sessiz = arg.Contains("--sessiz");
         if (arg.Contains("--check")) { Console.WriteLine("ok " + Surum.Bu); return 0; }
         ApplicationConfiguration.Initialize(); Yerli.KimlikVer();
         var kapi = PcAyar.VarsayilanKapi; var gunluk = new Gunluk(PcAyar.VarsayilanKok);
         try
         {
-            if (arg.Contains("--kaldir")) return Kaldir(new(KurYerleri.Varsayilan(), kapi), arg.Contains("--veriyi-sil"));
+            if (arg.Contains("--kaldir")) return Kaldir(new(KurYerleri.Varsayilan(), kapi), arg.Contains("--veriyi-sil"), arg.Contains("--yedekleri-sil"));
             if (arg.Contains("--guncelle")) return KurGuncelle(new(KurYerleri.Varsayilan(), kapi));
             if (arg.Contains("--kur") || !string.Equals(Path.GetFileName(Environment.ProcessPath), KurYerleri.ExeAdi, StringComparison.OrdinalIgnoreCase)) return Kur(arg, kapi);
             return Uygulama(kapi, gunluk, arg.Contains("--adres"));
         }
-        catch (Kurulum.KurHatasi e) { Bildir(e.Message); return 1; }
+        catch (Exception e) when (e is Kurulum.KurHatasi or AdimHatasi) { Bildir(e.Message); return 1; }
         catch (Exception e) { gunluk.Yaz("hata " + e.GetType().Name + " " + e.Message); Bildir("MissingBrick başlatılamadı.\n\n" + e.Message); return 1; }
     }
 
     static int Kur(string[] arg, int kapi)
     {
+        if (!KurYerleri.Deneme) Yetki.NormalKullanici();
         var k = new Kurulum(KurYerleri.Varsayilan(), kapi); var on = k.OnAdres(Path.GetDirectoryName(Environment.ProcessPath)); if (on == "" && !KurYerleri.Deneme) on = Ag.Sunucumuz();
         if (!_sessiz)
         {
@@ -61,23 +66,20 @@ static class Program
         if (!k.Kurulu) { Bildir("MissingBrick bu bilgisayarda kurulu değil."); return 1; }
         if (SurumNo.Karsilastir(Surum.Bu, k.KuruluSurum) <= 0 && k.KuruluSurum is not null) (hata, kod) = ("Kurulu olan daha yeni ya da aynı: " + k.KuruluSurum, 3);
         else
-            try { k.Kur(Environment.ProcessPath!, null, k.MasaustuVar); }
-            catch (Exception e) { (hata, kod) = (e is Kurulum.KurHatasi ? e.Message : "Kurulamadı: " + e.Message, 1); }
+            try { if (!KurYerleri.Deneme) Yetki.NormalKullanici(); k.Kur(Environment.ProcessPath!, null, k.MasaustuVar); }
+            catch (Exception e) { (hata, kod) = (e is Kurulum.KurHatasi or AdimHatasi ? e.Message : "Kurulamadı: " + e.Message, 1); }
         Guncelleyici.SonucYaz(yer.Veri, Surum.Bu, hata); if (hata is not null) Bildir(hata);
-        if (!k.Calisiyor) Ac(yer.Exe);
+        if (!k.Calisiyor) Ac(k.KuruluExe);
         return kod;
     }
 
-    static int Kaldir(Kurulum k, bool veriDe)
+    static int Kaldir(Kurulum k, bool veriDe, bool yedekDe)
     {
-        if (!_sessiz)
-        {
-            if (MessageBox.Show("MissingBrick bu bilgisayardan kaldırılsın mı?\n\nSunucudaki projelere dokunulmaz.", "MissingBrick", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return 1;
-            veriDe = MessageBox.Show("Bu bilgisayardaki ayar ve oturum da silinsin mi?\n\nSunucuya henüz gönderilmemiş değişiklik varsa kaybolur. Emin değilsen Hayır de.", "MissingBrick", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
-        }
-        k.Kaldir(veriDe);
-        if (!_sessiz) MessageBox.Show("MissingBrick kaldırıldı." + (veriDe ? "" : "\n\nBu bilgisayardaki ayar duruyor; yeniden kurarsan kullanılır."), "MissingBrick", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        return 0;
+        if (!KurYerleri.Deneme) Yetki.NormalKullanici();
+        if (_sessiz) { k.Kaldir(veriDe, yedekDe); return 0; }
+        var yer = KurYerleri.Varsayilan(); Kutu veri = Kutu.Veri(yer.Veri, "ayarın, oturumun, proje kopyan, inen kitapçıklar ve henüz gönderilmemiş değişiklikler"), yedek = Kutu.Yedek(yer.Yedekler);
+        using var p = new KaldirPenceresi("MissingBrick", Simge.Al(), [veri, yedek], () => { k.Kaldir(veri.Secili, yedek.Secili); return ""; }); Application.Run(p);
+        return p.Bitti ? 0 : 1;
     }
 
     static int Uygulama(int kapi, Gunluk gunluk, bool adresSor)
@@ -123,7 +125,7 @@ static class Program
     /// <summary>İletici ve pencere birlikte yaşar. Dönen: çıkış kodu; null ise (adres değişti, tarayıcı süreci durdu) yeniden açılsın.</summary>
     static int? Oturum(PcAyar ayar, Gunluk gunluk, EventWaitHandle goster, EventWaitHandle adres, EventWaitHandle kapat)
     {
-        var kurulum = new Kurulum(KurYerleri.Varsayilan(), ayar.Kapi); var kurulu = string.Equals(Environment.ProcessPath, KurYerleri.Varsayilan().Exe, StringComparison.OrdinalIgnoreCase);
+        var kurulu = string.Equals(Environment.ProcessPath, KurYerleri.Varsayilan().Exe, StringComparison.OrdinalIgnoreCase);
         using var bag = new Baglanti(ayar); var yedek = new Yedek(ayar, bag, gunluk);
         // Yalnız setup'la kurulan kopya kendini günceller
         var guncelle = new Guncelleyici(ayar, bag, gunluk, kurulu ? PcAyar.PaketAnahtari : "");
@@ -131,9 +133,8 @@ static class Program
         try
         {
             Task.Run(iletici.AcAsync).GetAwaiter().GetResult();
-            void Acildi() { gunluk.Yaz("açıldı " + Surum.Bu); if (kurulu) kurulum.EskiyiSil(); }
-            try { Kurulum.YukleyiciKoy(AppContext.BaseDirectory); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { gunluk.Yaz("yükleyici yazılamadı"); }
-            CoreWebView2Environment.SetLoaderDllFolderPath(AppContext.BaseDirectory);
+            void Acildi() => gunluk.Yaz("açıldı " + Surum.Bu);
+            CoreWebView2Environment.SetLoaderDllFolderPath(Kurulum.YukleyiciYeri(AppContext.BaseDirectory, ayar.Kok));
             yedek.Basla(); guncelle.Basla();
             if (WebView2Var())
             {

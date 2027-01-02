@@ -360,12 +360,12 @@ function partImageSource(part) {
 }
 $('#export').onclick = () => {
   const rows = [['part_no','part_name','color','quantity','instruction_page','confidence','source','status'],
-    ...parts.map(part => [part, window.gorunenAdet(part)]).filter(([, adet]) => adet > 0).map(([part, adet]) => [part.id,part.name,part.color,adet,part.page,part.score,part.source,{found:'Var',missing:'Eksik'}[part.status] || 'Bakılmadı'])];
+    ...parts.map(part => [part, window.gorunenAdet(part)]).filter(([, adet]) => adet > 0).map(([part, adet]) => [part.id,part.name,part.color,adet,part.page,part.score,part.source,Dil.cevir({found:'Var',missing:'Eksik'}[part.status] || 'Bakılmadı')])];
   csvIndir('missingbrick-parca-listesi.csv', rows);
 };
 function csvIndir(dosya, rows, bas = '') {
-  const csv = bas + rows.map(row => row.map(value => {
-    let cell = String(value ?? '');
+  const csv = bas + rows.map((row, sira) => row.map(value => {
+    let cell = String(sira ? value ?? '' : Dil.cevir(value));
     if (typeof value === 'string' && /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(cell)) cell = "'" + cell;
     return '"' + cell.replaceAll('"', '""') + '"';
   }).join(',')).join('\n');

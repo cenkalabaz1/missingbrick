@@ -73,7 +73,7 @@
       const bas = yap('div', 'kart-bas'), ikon = yap('span', 'kart-ikon'), baslik = yap('div'), ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg'), yol = document.createElementNS(ns, 'path');
       svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); yol.setAttribute('d', 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4'); svg.append(yol); ikon.append(svg);
-      baslik.append(yap('h2', '', 'Sunucu yedeği'), yap('p', 'menu-status', 'Sunucunun şifreli gece yedeği bu bilgisayara da iner.')); bas.append(ikon, baslik);
+      baslik.append(yap('h2', '', 'Sunucu yedeği'), yap('p', 'menu-status', 'Sunucunun şifreli gece yedeği bu bilgisayara da iner.'), yap('p', 'dipnot', 'Yönetici giriş yapınca kendiliğinden açılır. Program açılınca, bağlantı geri gelince ve saatte bir bakılır; son 30 yedek durur.')); bas.append(ikon, baslik);
       govde = yap('div', 'pc-yedek-govde'); hata = yap('p', 'pc-yedek-hata'); hata.setAttribute('role', 'alert');
       kart.append(bas, govde, hata); izgara.append(kart);
     }
@@ -81,7 +81,7 @@
     function acmaFormu() {
       const form = yap('form'), etiket = yap('label', '', 'Parolan'), parola = yap('input'), ac = yap('button', 'primary', 'Yedeği aç');
       parola.type = 'password'; parola.autocomplete = 'current-password'; parola.required = true; parola.maxLength = 256; etiket.append(parola);
-      form.append(yap('p', 'dipnot', 'Yedek bütün hesapların verisini içerir, şifrelidir ve burada açılamaz. Açmak için parolanı yaz.'), etiket, ac);
+      form.append(yap('p', 'dipnot', 'Yedek bütün hesapların verisini içerir, şifrelidir ve burada açılamaz. Kapalıyken kendiliğinden açılmaz; açmak için parolanı yaz.'), etiket, ac);
       form.onsubmit = async e => {
         e.preventDefault(); ac.disabled = true; hata.textContent = '';
         try { d = await gonder('/pc/yedek/ac', { parola: parola.value }); parola.value = ''; await yenile(true); } catch (x) { hata.textContent = x.message; }
@@ -91,20 +91,20 @@
     }
 
     function ciz() {
-      const parcalar = [], satir = (ad, deger) => { const p = yap('p', 'pc-yedek-satir'); p.append(yap('b', '', ad), yap('span', '', deger)); return p; };
-      if (d.acik || d.sonYedek) parcalar.push(satir('Son yedek', d.sonYedek ? gun(d.sonYedek) : d.calisiyor ? 'İlk yedek alınıyor.' : 'Henüz yedek inmedi.'), satir('Klasör', d.klasor));
+      const parcalar = [], satir = (ad, deger, veri) => { const p = yap('p', 'pc-yedek-satir'), y = yap('span', '', deger); y.translate = !veri; p.append(yap('b', '', ad), y); return p; };
+      if (d.acik || d.sonYedek) parcalar.push(satir('Son yedek', d.sonYedek ? gun(d.sonYedek) : d.calisiyor ? 'İlk yedek alınıyor.' : 'Henüz yedek inmedi.'), satir('Klasör', d.klasor, true));
       if (d.eski && d.sonYedek) parcalar.push(yap('p', 'pc-yedek-eski', 'Son yedek iki günden eski.'));
       if (d.hata) parcalar.push(yap('p', 'pc-yedek-hata', d.hata));
       if (d.acik) {
         const eylem = yap('div', 'kart-eylem'), simdi = yap2(d.calisiyor ? 'Alınıyor…' : 'Şimdi al', () => gonder('/pc/yedek/simdi', {}), true);
         simdi.disabled = d.calisiyor;
-        eylem.append(simdi, yap2('Kapat', async () => { if (confirm('Bu bilgisayara yeni yedek inmez, inmiş dosyalar kalır. Kapatılsın mı?')) await gonder('/pc/yedek/kapat', {}); }));
+        eylem.append(simdi, yap2('Yedeği kapat', async () => { if (confirm('Bu bilgisayara yeni yedek inmez, inmiş dosyalar kalır. Sen açmadıkça yeniden açılmaz. Kapatılsın mı?')) await gonder('/pc/yedek/kapat', {}); }));
         parcalar.push(eylem);
       } else parcalar.push(acmaFormu());
       const oteki = cihazlar.filter(x => !d.acik || x.no !== d.no);
       if (oteki.length) parcalar.push(yap('h3', '', 'Yedek alabilen öbür bilgisayarlar'));
       for (const x of oteki) {
-        const s = satir(x.cihaz, x.kisi + (x.gecerli ? '' : ', artık yönetici değil') + '. ' + (x.sonKullanim ? 'Son: ' + gun(x.sonKullanim) : 'Hiç kullanılmadı'));
+        const s = satir(x.cihaz, x.kisi + (x.gecerli ? '' : ', artık yönetici değil') + '. ' + (x.sonKullanim ? 'Son: ' + gun(x.sonKullanim) : 'Hiç kullanılmadı')); s.firstChild.translate = false;
         s.append(yap2('İptal et', async () => { if (confirm(x.cihaz + ' artık yedek alamaz. İptal edilsin mi?')) await gonder('/api/yedek/anahtar-iptal', { no: x.no }); }));
         parcalar.push(s);
       }

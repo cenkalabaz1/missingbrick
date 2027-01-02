@@ -1,4 +1,4 @@
-/* MissingBrick Studio kabuğu: sayfalar ve alttaki menü, üst şerit, katalog ölçüleri, gizlilik sekmeleri.
+/* MissingBrick kabuğu: sayfalar ve alttaki menü, üst şerit, katalog ölçüleri, gizlilik sekmeleri.
    Kütüphane ve proje görünümünün kendi durumu (project-menu.js) korunur; kabuk yalnız sayfa kaplarını gösterir/gizler. */
 (() => {
   'use strict';
@@ -8,20 +8,24 @@
   const ogeler = [...document.querySelectorAll('#altMenu [data-menu]')];
   const proje = $('#projectView');
   const ADLAR = { kutuphane: 'Setlerim', eksikler: 'Eksikler', ayarlar: 'Ayarlar', katalog: 'Katalog', gizlilik: 'Gizlilik', parca: 'Parça' };
-  let yasalGoster = null, sayfa = 'kutuphane';
+  let yasalGoster = null, yasalSekme = 'kvkk', sayfa = 'kutuphane';
+  $('#yasalSekmeler').addEventListener('ay-sekme', ev => { yasalSekme = ev.detail; });
 
   // Menüde seçili öğe ve üstteki sayfa adı
   function isaretle() {
     const secili = sayfa === 'kutuphane' ? 'setler' : sayfa === 'eksikler' ? 'eksikler' : sayfa === 'parca' ? null : 'ayarlar';
     for (const o of ogeler) if (o.dataset.menu === secili) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current');
-    if ($('#sayfaAdi').textContent !== ADLAR[sayfa]) $('#sayfaAdi').textContent = ADLAR[sayfa];
+    if (Dil.asil($('#sayfaAdi')) !== ADLAR[sayfa]) $('#sayfaAdi').textContent = ADLAR[sayfa];
   }
 
+  const YER = 'missingbrick.dilYer';
   function git(ad, sekme) {
-    if (!sayfalar.some(s => s.dataset.sayfa === ad)) ad = 'kutuphane';
+    // Parça sayfası adresten açılamaz; dil değişince parcaAc onu yeniden doldurur
+    if (!sayfalar.some(s => s.dataset.sayfa === ad) || ad === 'parca' && !$('#parcaSayfa').firstElementChild && !sessionStorage.getItem(YER)) ad = 'kutuphane';
     for (const s of sayfalar) s.hidden = s.dataset.sayfa !== ad;
     const onceki = sayfa; sayfa = ad; isaretle();
     if (ad === 'gizlilik') {
+      if (sekme) yasalSekme = sekme;
       if (!yasalGoster && window.ALACHEM_YASAL) yasalGoster = window.ALACHEM_YASAL.ciz($('#yasalSekmeler'), $('#yasalMetin'), sekme || 'kvkk');
       else if (sekme && yasalGoster) yasalGoster(sekme);
     }
@@ -77,7 +81,7 @@
       this.ic.replaceChildren(dl, ...v.not.filter(Boolean).map(y => yap('p', '', y)));
     } };
   let katalogYazi = 'Bakılıyor…', sonBag = null, pcSon = null;
-  function isikYaz(d, yazi) { const s = $('#durumSunucu'); s.dataset.d = d; s.classList.toggle('kotu', d === 'kirmizi'); s.title = yazi; if (s.lastChild.textContent !== yazi) s.lastChild.textContent = yazi; durumPen.ciz(); }
+  function isikYaz(d, yazi) { const s = $('#durumSunucu'); s.dataset.d = d; s.classList.toggle('kotu', d === 'kirmizi'); s.title = yazi; if (Dil.asil(s.lastChild) !== yazi) s.lastChild.textContent = yazi; durumPen.ciz(); }
   $('#durumSunucu').addEventListener('click', ev => durumPen.ac(ev.currentTarget, () => {
     const d = $('#durumSunucu').dataset.d, yok = d === 'kirmizi';
     return { satir: [['Sunucu', yok ? 'Ulaşılamıyor' : d === 'yesil' ? 'Bağlı' : 'Bağlanıyor'], ['Adres', $('#baglantiAdres').textContent], ['Katalog', katalogYazi], ['Son bağlantı', sonBag ? sonBag.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'Henüz yok']],
@@ -114,7 +118,7 @@
     $('#baglantiSurum').textContent = d.surum;
     const pc = pcSon = await window.MB_PC.durum(); $('#adresOpen').hidden = !pc; $('#adresOpen').onclick = window.MB_PC.adresSor; if (pc?.hedef) $('#baglantiAdres').textContent = String(pc.hedef).replace(/^https?:\/\//, '');
     $('#durumSurum').textContent = pc?.surum || d.surum;
-    $('#hakkindaSurum').textContent = `MissingBrick Studio ${pc ? `${pc.surum} · sunucu ${d.surum}` : d.surum} · yasal metin sürümü ${window.ALACHEM_YASAL?.surum || '—'} · © ${new Date().getFullYear()} ALACHEM`;
+    $('#hakkindaSurum').textContent = `MissingBrick ${pc ? `${pc.surum} · sunucu ${d.surum}` : d.surum} · yasal metin sürümü ${window.ALACHEM_YASAL?.surum || '—'} · © ${new Date().getFullYear()} ALACHEM`;
   }).catch(() => { }); }
   surumYaz();
 
@@ -134,4 +138,21 @@
   }
 
   git(location.hash.slice(1) || 'kutuphane');
+
+  // ---------------------------------------------------------------- dil (dil.js): üst şeritte de durur; sayfa yeniden açılınca kalınan yere dönülür. Sayfa adresteki #'tedir, gerisi bir kerelik buraya yazılır.
+  $('#durumSunucu').before(Dil.dugme());
+  window.dilYer = async () => {
+    sessionStorage.setItem(YER, JSON.stringify({ set: proje.hidden ? null : projectId, page, bolum: window.ayarSecili(), sekme: yasalSekme, parca: sayfa === 'parca' ? window.parcaAc.acik : null }));
+    await MB_KAYIT.bitir();
+  };
+  (async () => {
+    let y; try { y = JSON.parse(sessionStorage.getItem(YER)); sessionStorage.removeItem(YER); } catch { } if (!y) return;
+    if (y.bolum) window.ayarBolum(y.bolum);
+    if (sayfa === 'gizlilik') git('gizlilik', y.sekme);
+    if (y.parca) window.parcaAc(y.parca);
+    if (!y.set) return;
+    await refreshProjects().catch(() => { }); const p = libraryProjects.find(p => p.id === y.set); if (!p) return;
+    const gecmis = history.state; history.replaceState({ ...gecmis, set: true }, '');   // set zaten geçmişte: setAc ikinci kez eklemesin
+    const acilis = setAc(p, y.page); if (sayfa !== 'kutuphane') acilis.finally(() => { if (sayfa !== 'kutuphane' && history.state?.set) history.replaceState(gecmis, ''); });
+  })();
 })();

@@ -28,10 +28,20 @@ public sealed class YedekTest : IAsyncLifetime
     static string Oz(byte[] b) => Convert.ToHexStringLower(SHA256.HashData(b));
     string[] Dosyalar() => [.. Directory.GetFiles(Klasor).Select(x => Path.GetFileName(x)).Order(StringComparer.Ordinal)];
 
+    string _giris = "", _anahtarGovde = ""; int _girisKodu = 200; bool _yonetici = true; const string _girisYaniti = """{"ok":true}""";
+
     async Task Isle(HttpContext c)
     {
         if (_once?.Invoke(c) == true) return;
         var yol = c.Request.Path.Value!;
+        if (yol == "/api/hesap/giris")
+        {
+            _giris = await new StreamReader(c.Request.Body).ReadToEndAsync(); c.Response.StatusCode = _girisKodu; if (_girisKodu == 200) c.Response.Headers.Append("Set-Cookie", "__Host-missingbrick_oturum=yeni1; Path=/; Secure; HttpOnly; SameSite=Strict");
+            c.Response.ContentType = "application/json"; await c.Response.WriteAsync(_girisYaniti); return;
+        }
+        if (yol == "/api/hesap/durum") { await c.Response.WriteAsJsonAsync(new { app = "missingbrick", me = new { admin = _yonetici } }); return; }
+        if (yol == "/api/listeler") { await c.Response.WriteAsJsonAsync(new { }); return; }
+        if (yol == "/api/yedek/anahtar") _anahtarGovde = await new StreamReader(c.Request.Body).ReadToEndAsync();
         if (yol is "/api/yedek/anahtar") { await c.Response.WriteAsJsonAsync(new { no = 7, anahtar = Anahtar }); return; }
         if (yol is "/api/yedek/anahtar-iptal") { await c.Response.WriteAsJsonAsync(new { }); return; }
         if (c.Request.Headers.Authorization != "Bearer " + Anahtar) { c.Response.StatusCode = 401; await c.Response.WriteAsJsonAsync(new { hata = "x", kod = "yedek-anahtar" }); return; }
@@ -130,12 +140,55 @@ public sealed class YedekTest : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Basla_saatte_bir_bakar()
+    public async Task Yonetici_girince_yedek_kendiliginden_acilir_kapatilan_bir_daha_acilmaz()
+    {
+        _pi[Ad(1)] = [1, 2, 3]; var y = Yeni(); var i = new Iletici(Ayar(), _bag, new Gunluk(Kok), null, y); await i.AcAsync(); int Anahtarlar() => _sunucu.Istekler.Count(x => x.Hedef == "/api/yedek/anahtar");
+        using var c = new HttpClient(new SocketsHttpHandler { UseProxy = false, UseCookies = false }) { BaseAddress = new(Koken) };
+        async Task<(int, string)> Gonder(string yol, string g) { using var q = new HttpRequestMessage(HttpMethod.Post, yol) { Content = new StringContent(g, Encoding.UTF8, "application/json") }; q.Headers.Add("Origin", Koken); q.Headers.Add("X-Alachem", "1"); using var r = await c.SendAsync(q); return ((int)r.StatusCode, await r.Content.ReadAsStringAsync()); }
+        async Task Gir(int kod = 200) { Assert.Equal((kod, _girisYaniti), await Gonder("/api/hesap/giris", """{"username":"ada","password":"gizli-parola","remember":true}""")); Assert.Equal("""{"username":"ada","password":"gizli-parola","remember":true}""", _giris); await Task.Delay(400); }
+        try
+        {
+            // Yetkisi olmayan: anahtar istenmez, hata yazılmaz
+            _yonetici = false; await Gir(); Assert.False(y.Acik); Assert.Equal(0, Anahtarlar()); Assert.Null((string?)y.Durum()["hata"]); Assert.False(File.Exists(Path.Combine(Kok, "yedek.json")));
+            // Yanlış parola: hiçbir şey olmaz
+            _yonetici = true; _girisKodu = 400; await Gir(400); Assert.Equal(0, Anahtarlar()); _girisKodu = 200;
+            // Sunucu anahtar vermezse (eski sunucu, yetki) giriş yine olur, hata görünmez
+            _once = x => { if (x.Request.Path != "/api/yedek/anahtar") return false; x.Response.StatusCode = 403; return true; }; await Gir(); Assert.False(y.Acik); Assert.Null((string?)y.Durum()["hata"]); _once = null;
+            await Gir(); for (var n = 0; n < 60 && !(Directory.Exists(Klasor) && Dosyalar().Length == 1); n++) await Task.Delay(50); Assert.True(y.Acik); Assert.Equal([Ad(1)], Dosyalar());
+            var a = _sunucu.Istekler.Last(x => x.Hedef == "/api/yedek/anahtar"); Assert.Equal("__Host-missingbrick_oturum=yeni1; missingbrick_oturum=yeni1", a.Baslik["Cookie"]); Assert.Equal("https://localhost:24977", a.Baslik["Origin"]); Assert.Contains("gizli-parola", _anahtarGovde);
+            var once = Anahtarlar(); await Gir(); Assert.Equal(once, Anahtarlar());   // açıkken yeniden anahtar alınmaz
+            Assert.Equal(200, (await Gonder("/pc/yedek/kapat", "{}")).Item1); await Gir(); Assert.False(y.Acik); Assert.Equal(once, Anahtarlar());
+            Assert.DoesNotContain("gizli-parola", string.Concat(Directory.GetFiles(Kok).Select(File.ReadAllText)));
+        }
+        finally { await i.DisposeAsync(); await y.DisposeAsync(); }
+        // Karar dosyada kalır: program yeniden açılınca da, adres değişince de, eski sürümün dosyasında da
+        await using (var z = Yeni()) Assert.False(z.KendiAcilir); await using (var z = Yeni(Ayar("https://baska.ornek.ts.net"))) Assert.False(z.KendiAcilir);
+        var yol = Path.Combine(Kok, "yedek.json"); var j = JsonNode.Parse(File.ReadAllText(yol))!.AsObject(); Assert.True((bool)j["Kapatildi"]!); j.Remove("Kapatildi"); File.WriteAllText(yol, j.ToJsonString());
+        await using (var z = Yeni()) { Assert.False(z.KendiAcilir); z.Ac(Anahtar, 7); Assert.True(z.Acik); } await using (var z = Yeni()) Assert.True(z.Acik);
+        File.Delete(yol); await using (var z = Yeni()) Assert.True(z.KendiAcilir);
+    }
+
+    [Fact]
+    public async Task Baglanti_geri_gelince_bir_kez_bakar_art_arda_kopmada_yormaz()
+    {
+        _pi[Ad(1)] = [1]; int Bakis() => _sunucu.Istekler.Count(x => x.Hedef == "/api/yedek/liste"); async Task Bekle(int n) { for (var i = 0; i < 100 && Bakis() < n; i++) await Task.Delay(50); Assert.Equal(n, Bakis()); }
+        await using var y = new Yedek(Ayar(), _bag, new Gunluk(Kok)) { EnSik = TimeSpan.FromSeconds(2) }; y.Ac(Anahtar, 7); y.Basla(); await Bekle(1); File.WriteAllText(Path.Combine(Klasor, Ad(1)), "duran");
+        await using var i = new Iletici(Ayar(), _bag, new Gunluk(Kok), null, y); await i.AcAsync(); using var c = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = new(Koken) };
+        // Kopma yokken istekler bakışı öne almaz; art arda üç kopma süre dolunca tek bakış olur
+        await c.GetAsync("/api/listeler"); var kapali = false; _once = x => { if (!kapali || x.Request.Path.StartsWithSegments("/api/yedek")) return false; x.Response.StatusCode = 502; return true; };
+        _pi[Ad(2)] = [2]; for (var n = 0; n < 3; n++) { kapali = true; using (var r = await c.GetAsync("/api/listeler")) Assert.Equal(502, (int)r.StatusCode); kapali = false; using (await c.GetAsync("/api/listeler")) { } }
+        Assert.Equal(1, Bakis()); await Bekle(2); for (var n = 0; n < 40 && Dosyalar().Length < 2; n++) await Task.Delay(50); await Task.Delay(2500); Assert.Equal(2, Bakis());
+        Assert.Equal([Ad(1), Ad(2)], Dosyalar()); Assert.Equal("duran", File.ReadAllText(Path.Combine(Klasor, Ad(1))));   // yeni yedek eskinin üstüne yazmaz
+    }
+
+    [Fact]
+    public async Task Basla_acilista_bakar_hemen_yeniden_acilinca_beklenir()
     {
         _pi[Ad(1)] = [1]; int Bakis() => _sunucu.Istekler.Count(x => x.Hedef == "/api/yedek/liste");
         await using (var y = await Acik()) { y.Basla(); for (var i = 0; i < 100 && y.Durum()["sonBakis"] is null; i++) await Task.Delay(50); Assert.Equal(1, Bakis()); }
-        // Hemen yeniden açılan uygulama bir saat dolmadan bakmaz
+        // Hemen yeniden açılan uygulama 5 dakika dolmadan bakmaz; sonra saati beklemeden bakar
         await using (var y = Yeni()) { y.Basla(); await Task.Delay(500); Assert.Equal(1, Bakis()); }
+        await using (var y = new Yedek(Ayar(), _bag, new Gunluk(Kok)) { EnSik = TimeSpan.FromMilliseconds(1) }) { y.Basla(); for (var i = 0; i < 100 && Bakis() < 2; i++) await Task.Delay(50); Assert.Equal(2, Bakis()); }
     }
 
     [Fact]

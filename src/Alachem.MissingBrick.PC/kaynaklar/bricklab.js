@@ -93,11 +93,12 @@ window.MB_BRICKLAB = (() => {
     const form = el('form'), ad = el('input'), parola = el('input'), hata = hataSatiri(''), gir = dugme('Bağla', 'primary', null, 'submit');
     ad.type = 'text'; ad.required = true; ad.autocomplete = 'off'; ad.autocapitalize = 'none'; ad.spellcheck = false;
     parola.type = 'password'; parola.required = true; parola.autocomplete = 'off';
+    const kod = el('input'); kod.type = 'text'; kod.autocomplete = 'off'; kod.autocapitalize = 'none'; kod.spellcheck = false; kod.maxLength = 20;
     const alan = (metin, girdi) => { const l = el('label', '', 'bl-alan'); l.append(el('span', metin), girdi); return l; };
-    form.append(alan('BrickLab kullanıcı adı', ad), alan('BrickLab parolası', parola), el('p', 'Parolan saklanmaz, bir kez sorulur.', 'muted'), hata, eylemler(gir));
+    form.append(alan('BrickLab kullanıcı adı', ad), alan('BrickLab parolası', parola), alan('Doğrulama kodu (iki adımlı giriş açıksa)', kod), el('p', 'Parolan saklanmaz, bir kez sorulur.', 'muted'), hata, eylemler(gir));
     form.onsubmit = async e => {
       e.preventDefault();
-      const n = nesil, istek = iste('', 'POST', { username: ad.value.trim(), password: parola.value });
+      const n = nesil, istek = iste('', 'POST', { username: ad.value.trim(), password: parola.value, code: kod.value.trim() || undefined });
       parola.value = ''; gir.disabled = true; hata.textContent = '';
       try {
         durumYaz(await istek);
@@ -196,7 +197,7 @@ window.MB_BRICKLAB = (() => {
   /* ---------------- dışa açık ---------------- */
   async function gonder(satirNolari) {
     // Açık set, pencere açılırken sabitlenir (projectId, projectName, activeSet: app.js).
-    const is = { project: projectId, satirlar: [...(satirNolari || [])].map(String), adetler: Object.fromEntries(parts.map(p => [p.satir, window.gorunenAdet(p)])), oneri: [activeSet, projectName, 'eksikler'].filter(Boolean).join(' ').slice(0, 100) };
+    const is = { project: projectId, satirlar: [...(satirNolari || [])].map(String), adetler: Object.fromEntries(parts.map(p => [p.satir, window.gorunenAdet(p)])), oneri: [activeSet, projectName, Dil.cevir('eksikler')].filter(Boolean).join(' ').slice(0, 100) };
     await durumAl();
     pencereAc(is);
   }
