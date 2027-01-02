@@ -3,6 +3,7 @@
    Görünüş Alachemin ailesinden (pro.css): düz yüzey, ince kenar, renkli simgeler; üstte şerit, altta ortada menü. --cubuk: yüzen menünün alttan kapladığı yer. CSP: satır içi stil yok.
    ===================================================================================================== */
 :root {
+  --guncelleme-vurgu: var(--vurgu);
   color-scheme: dark;
   --bg: #101214; --bg-2: #25292d; --panel: #1b1e21; --panel-2: #202427; --raised: #25292d; --stage: #202427;
   --line: color-mix(in srgb, var(--text) 11%, transparent); --line-2: color-mix(in srgb, var(--text) 20%, transparent); --text: #f1f3f4; --text-2: #d0d4d7; --muted: #929b9f;
@@ -116,7 +117,6 @@ body .menu button.set-ekle:hover:not(:disabled) { background: var(--accent-2); c
 body .menu .set-ekle svg { stroke-width: 2.4; }
 .menu button:focus-visible { outline-offset: -2px; }
 @media (max-width: 600px) { body .menu button { min-width: 60px; padding: 5px 4px; } }
-body .pc-serit { bottom: calc(var(--cubuk) + 8px); }
 
 /* ---------------------------------------------------------------- kütüphane */
 .library, .project-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -384,13 +384,6 @@ html[data-density="compact"] .parts-table td { padding-block: 3px; }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 
 /* Güncelleme önizlemesi: kurulu → yeni sürüm ve notlar */
-.update-versions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 6px; }
-.update-versions i { font-style: normal; color: var(--muted); }
-.update-ver { padding: 5px 11px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); font-size: 12px; font-weight: 600; color: var(--text); }
-.update-ver.new { background: var(--accent); color: var(--ink); }
-.update-notes { display: grid; gap: 6px; margin-top: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-2); max-height: 46vh; overflow: auto; }
-.update-notes b { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.update-notes p { margin: 0; white-space: pre-wrap; line-height: 1.6; font-size: 13px; }
 
 /* Başka pencerede de değişen satırlar: iki değer ve seçim */
 .cakismalar { display: grid; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--orange); border-radius: var(--r); background: var(--soft); }

@@ -1,7 +1,7 @@
 /* Sunucu bağlantısı ve PC programı. /pc/* uçları yalnız PC programında (Alachem.MissingBrick.PC) vardır; tarayıcıda 404 döner, o bölümler görünmez.
    - Sunucuya ulaşılamıyorsa nedenini yazan ekran; bağlantı gelince kendiliğinden devam eder.
    - Ayarlar'da "Sunucu yedeği" kartı (yönetici).
-   - Yeni sürüm şeridi: indirme, imza ve kurulum programın işidir (Guncelle.cs), burası gösterir ve kullanıcı isteyince başlatır. */
+   - Güncelleme: indirme, imza ve kurulum programın işidir (Guncelle.cs); ekranı guncelleme.js çizer. */
 (() => {
   'use strict';
   const yap = (ad, sinif, yazi) => { const n = document.createElement(ad); if (sinif) n.className = sinif; if (yazi) n.textContent = yazi; return n; };
@@ -30,28 +30,17 @@
     setInterval(dene, 4000);
   }
 
-  // ---------------------------------------------------------------- yeni sürüm şeridi
-  const SONRA = 'missingbrick.sonra'; let son = null, sayac = null, serit = null, onceki = '';
-  const sonra = v => { try { if (v === undefined) return sessionStorage.getItem(SONRA); sessionStorage.setItem(SONRA, v); } catch { } return null; };
-  const surer = () => son?.durum === 'iniyor' || son?.durum === 'kuruluyor';
-  function ciz() {
-    const gizli = !son?.var || !surer() && sonra() === son.surum, metin = gizli ? '' : son.durum === 'iniyor' ? 'İndiriliyor, %' + son.yuzde
-      : son.durum === 'kuruluyor' ? 'Kuruluyor. MissingBrick kapanıp yeniden açılacak.' : son.durum === 'hata' ? 'Güncellenemedi: ' + son.hata : 'Yeni sürüm hazır: ' + son.surum;
-    document.dispatchEvent(new CustomEvent('mb-guncelleme', { detail: son }));
-    if (metin === onceki) return; onceki = metin;
-    if (!serit) { serit = yap('div', 'pc-serit'); serit.setAttribute('role', 'status'); document.body.append(serit); }
-    serit.hidden = gizli; if (gizli) return;
-    serit.replaceChildren(yap('span', '', metin));
-    if (!surer()) serit.append(dugme('Sonra', () => { sonra(son.surum); ciz(); }), dugme(son.durum === 'hata' ? 'Yeniden dene' : 'İndir ve kur', guncelle, true));
-  }
-  async function guncelle() { try { son = await iste('/pc/guncelleme/baslat', true); } catch (e) { son = { ...son, durum: 'hata', hata: e.message }; } sonra(''); ciz(); clearTimeout(sayac); sayac = setTimeout(bak, 500); }
+  // ---------------------------------------------------------------- güncelleme (görünüşü guncelleme.js, dört uygulamada aynı)
+  let sayac = null;
+  const surer = () => ['iniyor', 'kuruluyor'].includes(Guncelleme.durum?.durum);
   async function bak() {
     clearTimeout(sayac);
-    try { son = await iste('/pc/guncelleme'); if (typeof son?.var !== 'boolean') return; ciz(); } catch (e) { if (e.durum === 404) return; }
-    sayac = setTimeout(bak, surer() ? 700 : 60000);
+    try { const d = await iste('/pc/guncelleme'); if (typeof d?.var !== 'boolean') return; document.getElementById('updateOpen').hidden = false; Guncelleme.goster(d); } catch (e) { if (e.durum === 404) return; }
+    sayac = setTimeout(bak, surer() ? 700 : Guncelleme.durum?.denetlendi === false ? 5000 : 60000);
   }
-  // Üst şeritteki güncelleme yeri: yeni sürüm varsa şeridi yeniden açar, yoksa hemen denetler
-  async function guncellemeAc() { sonra(''); onceki = ''; if (!son?.var) try { son = await iste('/pc/guncelleme/denetle', true); } catch { } ciz(); }
+  Guncelleme.kur({ ad: 'MissingBrick', durur: 'Setlerin ve ayarların durur.', dugme: document.getElementById('guncellemeRay'), once: document.querySelector('#library > header'), cevir: window.Dil.cevir,
+    baslat: async () => { Guncelleme.goster(await iste('/pc/guncelleme/baslat', true)); clearTimeout(sayac); sayac = setTimeout(bak, 300); } });
+  async function guncellemeAc() { try { Guncelleme.goster(await iste('/pc/guncelleme/denetle', true)); } catch { } Guncelleme.ac(); }
   bak();
 
   // ---------------------------------------------------------------- sunucu yedeği (Ayarlar; yalnız PC programında ve yöneticide)
@@ -126,5 +115,5 @@
   }
   yedekKur();
 
-  window.MB_PC = { durum, adresSor, cikisSor, baglantiYok, guncelle, guncellemeAc, get guncelleme() { return son; } };
+  window.MB_PC = { durum, adresSor, cikisSor, baglantiYok, guncellemeAc };
 })();

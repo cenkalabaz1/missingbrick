@@ -16,4 +16,15 @@ public class OrtakDosyaTest
         var ic = File.ReadAllText(Path.Combine(k, "src", "Alachem.MissingBrick.PC", dosya), Encoding.Latin1).Replace("\r\n", "\n");
         Assert.Equal(ozet, Convert.ToHexString(SHA256.HashData(Encoding.Latin1.GetBytes(ic))), ignoreCase: true);
     }
+
+    /// <summary>Güncelleme ekranı MissingBrick, TabletDeck ve Alachemin'de aynı dosyadır. Değiştirdiysen üçüne kopyala, üç testte özeti yenile.</summary>
+    [Fact]
+    public void Guncelleme_ekrani_ayni_surum_notu_guncel()
+    {
+        var k = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(k, "src", "Alachem.MissingBrick.PC"))) k = Path.GetDirectoryName(k)!;
+        var ic = File.ReadAllText(Path.Combine(k, "src/Alachem.MissingBrick.PC/kaynaklar/guncelleme.js"), Encoding.Latin1).Replace("\r\n", "\n");
+        Assert.Equal("185ee67e70f4ead5ad3e79fdeb673123f37c45ce12c58ccf488a37e064d72436", Convert.ToHexString(SHA256.HashData(Encoding.Latin1.GetBytes(ic))), ignoreCase: true);
+        var surum = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(k, "src/Alachem.MissingBrick.PC/kaynaklar/surum-notu.json"))).RootElement.GetProperty("surum").GetString();
+        Assert.Contains($"<Version>{surum}<", File.ReadAllText(Path.Combine(k, "src/Alachem.MissingBrick.PC/Directory.Build.props")));
+    }
 }

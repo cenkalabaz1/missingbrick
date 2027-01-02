@@ -7,19 +7,10 @@
  async function call(url,options={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'İşlem tamamlanamadı.');return d;}
  function open(name){title.textContent=name;content.replaceChildren();const menu=$('#moreMenu');menu.classList.add('hidden');$('#more').setAttribute('aria-expanded','false');if(!dialog.open)dialog.showModal();}
 
- // Güncelleme: bu bilgisayardaki programın yeni sürümü (pc.js) ve yönetici için sunucuya imzalı PC paketi yükleme.
- $('#updateOpen').onclick=()=>{open('Güncelleme');showUpdate();};
- async function showUpdate(){
-  const d=await window.MB_PC.durum(),g=window.MB_PC.guncelleme;
-  if(d){
-   const current=make('p','','update-versions'),status=make('p','','destek-status');current.append(make('span',`Bu bilgisayarda ${d.surum}`,'update-ver'));content.append(current,status);
-   if(g?.var){
-    current.append(make('i','→'),make('span',`Yeni ${g.surum}`,'update-ver new'));status.textContent='Yeni sürüm hazır. MissingBrick kapanıp yeniden açılır; kayıtların sunucudadır.';
-    const n=make('div','','update-notes');n.append(make('b','Sürüm notları'),make('p',g.notlar.join('\n')||'Bu sürüm için not yazılmamış.'));
-    const row=make('div','','destek-actions'),b=button('İndir ve kur','primary');b.onclick=()=>{dialog.close();window.MB_PC.guncelle();};row.append(b);content.append(n,row);
-   }else{status.textContent='Bu bilgisayardaki program güncel.';status.dataset.tone='ok';}
-  }
-  if(!window.mbHesap?.admin){if(!d)content.append(make('p','Sunucuyu yönetici günceller. Tarayıcıda kurulacak bir şey yok.','muted'));return;}
+ $('#updateOpen').onclick=()=>window.MB_PC.guncellemeAc();
+ // Yönetici: sunucuya imzalı bilgisayar paketi yükleme.
+ $('#paketOpen').onclick=()=>{
+  open('Bilgisayar programı paketi');
   const bilgi=make('p','','destek-status'),row=make('div','','destek-actions'),sec=button('Paket yükle (.tar)'),dosya=Object.assign(make('input'),{type:'file',accept:'.tar',hidden:true});
   const oku=()=>call('/api/pc').then(p=>`Sunucudaki paket: ${p.surum} (${p.tarih})`).catch(()=>'Sunucuya bilgisayar programı yüklenmemiş.').then(t=>{bilgi.textContent=t;delete bilgi.dataset.tone;});
   sec.onclick=()=>dosya.click();
@@ -29,7 +20,7 @@
    catch(e){bilgi.textContent=e.message;bilgi.dataset.tone='warn';}
    sec.disabled=false;
   };
-  row.append(sec,dosya);content.append(make('h3','Bilgisayar programı paketi (yönetici)'),make('p','Yalnız imzası doğru ve yüklü olandan yeni paket alınır.','muted'),bilgi,row);oku();
+  row.append(sec,dosya);content.append(make('p','Yalnız imzası doğru ve yüklü olandan yeni paket alınır.','muted'),bilgi,row);oku();
   const git=make('p','','destek-status'),gitRow=make('div','','destek-actions'),bak=button('GitHub’a şimdi bak');
   const gitOku=async yaz=>{
    const g=await call('/api/pc/depo',yaz?{method:'POST'}:{}).catch(e=>({hata:e.message}));
@@ -38,7 +29,7 @@
    if(g.suruyor&&git.isConnected)setTimeout(()=>gitOku().then(oku),3000);
   };
   bak.onclick=()=>gitOku(true);gitRow.append(bak);content.append(git,gitRow);gitOku();
- }
+ };
 
  $('#reportOpen').onclick=async()=>{
   open('Geliştiriciye haber ver');

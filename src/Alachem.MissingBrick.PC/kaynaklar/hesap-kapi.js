@@ -46,6 +46,7 @@
     if (yaz) yaz.textContent = ad;
     if (ac) ac.title = ad + (me.admin ? ' · Yönetici' : '') + ' — Hesabım ve kişisel bilgiler';
     // Katalog kontrol/güncelleme yalnız yöneticiye açık (sunucu da denetler).
+    document.getElementById('paketOpen').hidden = !window.mbHesap.admin;
     if (!window.mbHesap.admin) for (const id of ['menuCheck', 'menuUpdate']) { const b = document.getElementById(id); if (b) b.hidden = true; }
   });
 })();

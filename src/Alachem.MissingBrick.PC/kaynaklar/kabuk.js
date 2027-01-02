@@ -106,14 +106,6 @@
     }
   }
   (async function dongu() { const k = await durumYenile(); setTimeout(dongu, k ? 30000 : 5000); })();   // kesilince sık bakılır: ışık kendiliğinden yeşile döner
-  // Güncelleme yeri (üst şerit): yalnız PC programında; sürüm ve durum.
-  document.addEventListener('mb-guncelleme', ev => { const b = $('#guncellemeRay'), d = ev.detail; if (!d) return;
-    const is = d.durum === 'iniyor' || d.durum === 'kuruluyor'; b.hidden = false;
-    b.className = 'surum-yeri' + (is ? ' suruyor' : d.var ? ' yeni' : '');
-    const s = 'Sürüm ' + (d.kurulu || $('#durumSurum').textContent); b.children[1].textContent = d.var ? 'Güncelleme' : d.denetlendi ? 'Güncel' : s;
-    b.children[2].textContent = d.durum === 'iniyor' ? `iniyor %${d.yuzde}` : d.durum === 'kuruluyor' ? 'kuruluyor' : d.durum === 'hata' ? 'kurulamadı' : ''; b.children[2].hidden = !b.children[2].textContent;
-    b.title = d.var ? 'Yeni sürüm ' + d.surum : s; });
-  $('#guncellemeRay').addEventListener('click', () => window.MB_PC.guncellemeAc());
   function surumYaz() { json('/api/hesap/durum').then(async d => {
     $('#baglantiSurum').textContent = d.surum;
     const pc = pcSon = await window.MB_PC.durum(); $('#adresOpen').hidden = !pc; $('#adresOpen').onclick = window.MB_PC.adresSor; if (pc?.hedef) $('#baglantiAdres').textContent = String(pc.hedef).replace(/^https?:\/\//, '');
