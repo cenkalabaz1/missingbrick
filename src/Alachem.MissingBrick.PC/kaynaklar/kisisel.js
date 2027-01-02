@@ -71,11 +71,11 @@
   }
   // Şifremi unuttum: e-posta yok. İstek yöneticiye gider, verdiği kodla yeni şifre konur.
   const SIFRE_FORMU = {
-    unuttum: `<form data-ks-form="unuttum"><h3>Şifremi unuttum</h3><p class="small">Kullanıcı adını yaz. İsteğin yöneticiye gider, o da sana bir kod verir. Setlerin silinmez.</p>
-      <label>Kullanıcı adı<input name="username" required maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    unuttum: `<form data-ks-form="unuttum"><h3>Şifremi unuttum</h3><p class="small">Kullanıcı adını ya da e-postanı yaz. İsteğin yöneticiye gider, o da sana bir kod verir. Setlerin silinmez.</p>
+      <label>Kullanıcı adı ya da e-posta<input name="username" required maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <button class="primary">İstek gönder</button><p class="msg" role="status"></p><button type="button" data-ks-kip="kod">Kodum var</button></form>`,
     kod: `<form data-ks-form="kod"><h3>Yeni şifreni koy</h3><p class="small">Yöneticinin verdiği kodu yaz. Kod 30 dakika geçerlidir ve bir kez kullanılır.</p>
-      <label>Kullanıcı adı<input name="username" required maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Kullanıcı adı ya da e-posta<input name="username" required maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label>Kod<input name="code" class="ks-kod" required maxlength="20" pattern="[\\s\\-]*([2-9A-HJ-NP-Za-hj-np-z][\\s\\-]*){8}" title="8 harf ve rakam, örnek: ABCD-2345" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label>
       <label>Yeni şifre<input name="password" type="password" required minlength="15" maxlength="256" autocomplete="new-password" placeholder="En az 15 karakter"></label>
       <label>Yeni şifre (tekrar)<input name="again" type="password" required maxlength="256" autocomplete="new-password"></label>
@@ -89,7 +89,7 @@
          <label>Parola<input name="password" type="password" required minlength="15" maxlength="256" autocomplete="new-password" placeholder="En az 15 karakter"></label>
          ${yasalOnay()}<button class="primary">Kayıt ol</button><p class="msg"></p>
          <p class="small">Hesabınız hemen açılır. Hesap yalnız ${e(durum?.appName)} içindir; ALACHEM hesabınızdan ayrıdır.</p></form>`
-      : `<form data-ks-form="giris"><label>Kullanıcı adı<input name="username" required autocomplete="username" autofocus></label>
+      : `<form data-ks-form="giris"><label>Kullanıcı adı ya da e-posta<input name="username" required autocomplete="username" autofocus></label>
          <label>Parola<input name="password" type="password" required autocomplete="current-password"></label>
          <label data-ks-kod hidden>Doğrulama kodu<input name="code" maxlength="20" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" placeholder="6 hane ya da yedek kod"></label>
          <label class="ks-hatirla"><input type="checkbox" name="remember" ${hatirlaOku() === '0' ? '' : 'checked'}> Beni hatırla</label>
@@ -112,7 +112,7 @@
     const d = Object.fromEntries(new FormData(f)), dugme = f.querySelector('button.primary');
     if (dugme.disabled) return; dugme.disabled = true;
     try {
-      if (f.dataset.ksForm === 'unuttum') { await sifre('unuttum', { username: d.username }); msg.className = 'msg ok'; msg.textContent = 'İsteğin yöneticiye gitti. Sana 8 haneli bir kod verecek.'; return }
+      if (f.dataset.ksForm === 'unuttum') { await sifre('unuttum', { username: d.username }); msg.className = 'msg ok'; msg.textContent = 'Bu adla bir hesap varsa isteğin yöneticiye gitti; sana 8 haneli bir kod verecek. Kod gelmezse yazdığın adı denetle.'; return }
       if (f.dataset.ksForm === 'kod') {
         if (d.password !== d.again) { msg.textContent = 'Yeni şifreler aynı değil.'; return }
         await sifre('yenile', { username: d.username, code: d.code, password: d.password });

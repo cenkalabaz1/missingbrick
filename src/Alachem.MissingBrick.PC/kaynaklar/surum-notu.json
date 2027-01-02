@@ -1,10 +1,7 @@
 {
- "surum": "1.0.15",
+ "surum": "1.0.16",
  "tarih": "2027-01-02",
  "notlar": [
-  "On yeni renk: Ayarlar › Görünüm, bütün cihazlarında aynı",
-  "Hesap artık Ayarlar'ın içinde açılır, ayrı sayfaya gitmez",
-  "Sol üstteki başlık dört uygulamada aynı: simge, ad, sürüm ve ALACHEM",
-  "Yedek indirme, geri dönme ve paket yükleme kaldırıldı; sunucu yedeği Kontrol'de"
+  "Girişte ve \"Şifremi unuttum\" ekranında e-postanı da yazabilirsin"
  ]
 }
