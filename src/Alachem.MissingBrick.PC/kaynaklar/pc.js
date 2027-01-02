@@ -1,6 +1,5 @@
 /* Sunucu bağlantısı ve PC programı. /pc/* uçları yalnız PC programında (Alachem.MissingBrick.PC) vardır; tarayıcıda 404 döner, o bölümler görünmez.
    - Sunucuya ulaşılamıyorsa nedenini yazan ekran; bağlantı gelince kendiliğinden devam eder.
-   - Ayarlar'da "Sunucu yedeği" kartı (yönetici).
    - Güncelleme: indirme, imza ve kurulum programın işidir (Guncelle.cs); ekranı guncelleme.js çizer. */
 (() => {
   'use strict';
@@ -42,78 +41,6 @@
     baslat: async () => { Guncelleme.goster(await iste('/pc/guncelleme/baslat', true)); clearTimeout(sayac); sayac = setTimeout(bak, 300); } });
   async function guncellemeAc() { try { Guncelleme.goster(await iste('/pc/guncelleme/denetle', true)); } catch { } Guncelleme.ac(); }
   bak();
-
-  // ---------------------------------------------------------------- sunucu yedeği (Ayarlar; yalnız PC programında ve yöneticide)
-  // İşi PC programı yapar (Yedek.cs, /pc/yedek); burası yalnız gösterir. Anahtar arayüze hiç gelmez.
-  function yedekKur() {
-    const sayfa = document.querySelector('.sayfa[data-sayfa="ayarlar"]'), izgara = sayfa?.querySelector('.kart-izgara');
-    if (!izgara) return;
-    let kart = null, govde = null, hata = null, d = null, cihazlar = [], bekleyen = null;
-    async function gonder(yol, veri) {
-      const r = await fetch(yol, { cache: 'no-store', ...(veri ? { method: 'POST', headers: { 'X-Alachem': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(veri) } : {}) }), j = await r.json().catch(() => null);
-      if (!r.ok) throw Object.assign(Error(j?.error || j?.hata || 'Hata ' + r.status), { durum: r.status });
-      return j;
-    }
-    const gun = t => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const yap2 = (yazi, is, ana) => { const b = dugme(yazi, async () => { b.disabled = true; hata.textContent = ''; try { await is(); await yenile(true); } catch (e) { hata.textContent = e.message; } b.disabled = false; }, ana); return b; };
-
-    function kartKur() {
-      kart = yap('section', 'kart pc-yedek');
-      const bas = yap('div', 'kart-bas'), ikon = yap('span', 'kart-ikon'), baslik = yap('div'), ns = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(ns, 'svg'), yol = document.createElementNS(ns, 'path');
-      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); yol.setAttribute('d', 'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4'); svg.append(yol); ikon.append(svg);
-      baslik.append(yap('h2', '', 'Sunucu yedeği'), yap('p', 'menu-status', 'Sunucunun şifreli gece yedeği istersen bu bilgisayara da iner.'), yap('p', 'dipnot', 'Gerekmez: projelerin sunucuda ve bu programda durur. Açarsan program çalışırken saatte bir bakılır, son 30 yedek durur.')); bas.append(ikon, baslik);
-      govde = yap('div', 'pc-yedek-govde'); hata = yap('p', 'pc-yedek-hata'); hata.setAttribute('role', 'alert');
-      kart.append(bas, govde, hata); izgara.append(kart);
-    }
-
-    function acmaFormu() {
-      const form = yap('form'), etiket = yap('label', '', 'Parolan'), parola = yap('input'), ac = yap('button', 'primary', 'Yedeği aç');
-      parola.type = 'password'; parola.autocomplete = 'current-password'; parola.required = true; parola.maxLength = 256; etiket.append(parola);
-      form.append(yap('p', 'dipnot', 'Yedek bütün hesapların verisini içerir, şifrelidir ve burada açılamaz. Kapalıyken kendiliğinden açılmaz; açmak için parolanı yaz.'), etiket, ac);
-      form.onsubmit = async e => {
-        e.preventDefault(); ac.disabled = true; hata.textContent = '';
-        try { d = await gonder('/pc/yedek/ac', { parola: parola.value }); parola.value = ''; await yenile(true); } catch (x) { hata.textContent = x.message; }
-        ac.disabled = false;
-      };
-      return form;
-    }
-
-    function ciz() {
-      const parcalar = [], satir = (ad, deger, veri) => { const p = yap('p', 'pc-yedek-satir'), y = yap('span', '', deger); y.translate = !veri; p.append(yap('b', '', ad), y); return p; };
-      if (d.acik || d.sonYedek) parcalar.push(satir('Son yedek', d.sonYedek ? gun(d.sonYedek) : d.calisiyor ? 'İlk yedek alınıyor.' : 'Henüz yedek inmedi.'), satir('Klasör', d.klasor, true));
-      if (d.eski && d.sonYedek) parcalar.push(yap('p', 'pc-yedek-eski', 'Son yedek iki günden eski.'));
-      if (d.hata) parcalar.push(yap('p', 'pc-yedek-hata', d.hata));
-      if (d.acik) {
-        const eylem = yap('div', 'kart-eylem'), simdi = yap2(d.calisiyor ? 'Alınıyor…' : 'Şimdi al', () => gonder('/pc/yedek/simdi', {}), true);
-        simdi.disabled = d.calisiyor;
-        eylem.append(simdi, yap2('Yedeği kapat', async () => { if (confirm('Bu bilgisayara yeni yedek inmez, inmiş dosyalar kalır. Sen açmadıkça yeniden açılmaz. Kapatılsın mı?')) await gonder('/pc/yedek/kapat', {}); }));
-        parcalar.push(eylem);
-      } else parcalar.push(acmaFormu());
-      const oteki = cihazlar.filter(x => !d.acik || x.no !== d.no);
-      if (oteki.length) parcalar.push(yap('h3', '', 'Yedek alabilen öbür bilgisayarlar'));
-      for (const x of oteki) {
-        const s = satir(x.cihaz, x.kisi + (x.gecerli ? '' : ', artık yönetici değil') + '. ' + (x.sonKullanim ? 'Son: ' + gun(x.sonKullanim) : 'Hiç kullanılmadı')); s.firstChild.translate = false;
-        s.append(yap2('İptal et', async () => { if (confirm(x.cihaz + ' artık yedek alamaz. İptal edilsin mi?')) await gonder('/api/yedek/anahtar-iptal', { no: x.no }); }));
-        parcalar.push(s);
-      }
-      govde.replaceChildren(...parcalar);
-    }
-
-    async function yenile(listele) {
-      clearTimeout(bekleyen);
-      try {
-        if (!(await gonder('/api/hesap/durum'))?.me?.admin) { kart?.remove(); kart = null; return; }
-        const y = await gonder('/pc/yedek'); if (typeof y?.acik !== 'boolean') return; d = y;
-      } catch (e) { if (kart) hata.textContent = e.message; return; } // tarayıcıda /pc/yedek 404: kart hiç kurulmaz
-      if (!kart) kartKur();
-      if (listele) { const l = await gonder('/api/yedek/anahtarlar').catch(() => null); if (Array.isArray(l)) cihazlar = l; }
-      ciz(); if (d.calisiyor && !sayfa.hidden) bekleyen = setTimeout(() => yenile(false), 1500);
-    }
-    new MutationObserver(() => { if (!sayfa.hidden) yenile(true); }).observe(sayfa, { attributes: true, attributeFilter: ['hidden'] });
-    yenile(true);
-  }
-  yedekKur();
 
   window.MB_PC = { durum, adresSor, cikisSor, baglantiYok, guncellemeAc };
 })();

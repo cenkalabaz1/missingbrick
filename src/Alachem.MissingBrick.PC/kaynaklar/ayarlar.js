@@ -1,10 +1,10 @@
-/* Ayarlar: BrickLab düzeni. Menü, sayfadaki kartlardan kurulur; sonradan gelen kartlar (BrickLab, Sunucu, Sunucu yedeği) da menüye girer.
+/* Ayarlar: BrickLab düzeni. Menü, sayfadaki kartlardan kurulur; sonradan gelen kartlar (BrickLab) da menüye girer.
    Bilgisayarda menü solda, bölüm sağda; telefonda önce menü, dokununca bölüm. */
 (() => {
   'use strict';
   const duzen = document.querySelector('#ayarDuzen'), menu = document.querySelector('#ayarMenu'), izgara = duzen.querySelector('.kart-izgara');
-  const GRUPLAR = [['Uygulama', ['Görünüm', 'Bağlantı', 'Sunucu']], ['Veri', ['Katalog ve tanıma', 'Kitapçık numaraları', 'BrickLab', 'Sunucu yedeği']], ['Destek', ['Yardım', 'Gizlilik ve yasal', 'Hakkında']]];
-  const YEDEK_SIMGE = { 'Kitapçık numaraları': 'kitapcik', BrickLab: 'bricklab', Sunucu: 'sunucu' };
+  const GRUPLAR = [['Uygulama', ['Görünüm', 'Bağlantı']], ['Veri', ['Katalog ve tanıma', 'Kitapçık numaraları', 'BrickLab']], ['Destek', ['Yardım', 'Gizlilik ve yasal', 'Hakkında']]];
+  const YEDEK_SIMGE = { 'Kitapçık numaraları': 'kitapcik', BrickLab: 'bricklab' };
   const el = (etiket, sinif, metin) => { const n = document.createElement(etiket); if (sinif) n.className = sinif; if (metin) n.textContent = metin; return n; };
   const adi = kart => Dil.asil(kart.querySelector('h2')).trim();
   let secili = null;
@@ -65,7 +65,6 @@
   let bekleyen = 0;
   new MutationObserver(() => { cancelAnimationFrame(bekleyen); bekleyen = requestAnimationFrame(kur); }).observe(izgara, { childList: true, subtree: true, characterData: true });
   document.querySelector('#ayarGeri').onclick = () => ac(null);
-  document.querySelector('#hesapAyar').onclick = () => { location.href = '/hesap.html'; };
   document.querySelector('#cikisAyar').onclick = () => document.querySelector('#hesapCikis').click();
   const ad = document.querySelector('#hesapAd'), hesap = document.querySelector('#hesapAyarDurum');
   const adYaz = () => { hesap.textContent = document.querySelector('#ayarAd').textContent = ad.textContent; document.querySelector('#ayarAvatar').textContent = ad.textContent.trim()[0]?.toLocaleUpperCase('tr') || '?'; }; new MutationObserver(adYaz).observe(ad, { childList: true, characterData: true, subtree: true }); adYaz();

@@ -27,7 +27,7 @@ sealed record KurYerleri(string Program, string Veri, string Masaustu, string Ba
     public string[] Sabitler { get; init; } = [];
     /// <summary>Şu an kurulu olan exe (taşınmadıysa eski yerdeki).</summary>
     public string KuruluExe => Tasinacak is { } t && !File.Exists(Exe) ? Path.Combine(t, ExeAdi) : Exe;
-    /// <summary>Sunucudan inen şifreli yedekler (Yedek.cs). Program ve veriden ayrı silinir.</summary>
+    /// <summary>Eski sürümlerin sunucudan indirdiği şifreli yedekler. Program ve veriden ayrı silinir.</summary>
     public string Yedekler => Veri + "-Yedek";
 
     public static bool Deneme => Environment.GetEnvironmentVariable("MISSINGBRICK_PC_KUR_KOK") is { Length: > 0 };

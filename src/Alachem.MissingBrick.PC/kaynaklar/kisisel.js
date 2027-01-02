@@ -208,7 +208,7 @@
       const g = { old: { profile: {} }, profile: {} };
       for (const [a, eski] of [['name', p.ad], ['email', p.eposta], ['phone', p.telefon]]) if (d[a].trim() !== (eski || '')) { g[a] = d[a]; g.old[a] = eski || '' }
       for (const a of ['dogum', 'sehir', 'adres', 'not']) if (d['p_' + a] !== (pr[a] || '')) { g.profile[a] = d['p_' + a]; g.old.profile[a] = pr[a] || '' }
-      try { await api('/api/hesap/profil', g); bildir('Kaydedildi.'); pencereKapat(); durum.me.name = d.name; hesapDugmesi() } catch (err) { bildir(err.message, 'hata') }
+      try { await api('/api/hesap/profil', g); bildir('Kaydedildi.'); pencereKapat(); durum.me.name = d.name; hesapDugmesi(); const ad = document.getElementById('hesapAd'); if (ad) ad.textContent = d.name } catch (err) { bildir(err.message, 'hata') }
     });
   }
   function parolaAc() {
@@ -289,7 +289,7 @@
   // ---------------------------------------------------------------- başlat
   function hazir() { temaSecici(); hesapDugmesi(); if (hazirCb) { const cb = hazirCb; hazirCb = null; cb(durum.me) } }
   window.Kisisel = {
-    api, pencere, pencereKapat, bildir, get durum() { return durum },
+    api, pencere, pencereKapat, bildir, get durum() { return durum }, set durum(d) { durum = d },
     async baslat(cb) {
       hazirCb = cb;
       try { durum = await api('/api/hesap/durum') } catch (err) { window.MB_PC.baglantiYok(err.message); return }

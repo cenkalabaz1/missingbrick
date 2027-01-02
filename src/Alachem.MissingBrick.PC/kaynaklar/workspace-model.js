@@ -29,7 +29,9 @@ window.MissingBrickModel={
   else{for(const k of kitaplar)for(const p of k.parts){const n=sayfali(p)?adet(p):gorunen.get(p)||0;toplam+=n;if(sayfali(p))bulunan+=n;}for(const n of durum.found.values())varOlan+=n;for(const n of durum.missing.values())eksik+=n;}
   return{toplam,bulunan,kagit:kagitYok,yok:toplam-bulunan-kagitYok,var:varOlan,eksik,bakilmadi:toplam-varOlan-eksik,ana:ana?.id??null,gorunen};
  },
- preferences(value){const saved=value&&typeof value==='object'&&!Array.isArray(value)?value:{};return{theme:['system','dark','light'].includes(saved.theme)?saved.theme:'system',density:saved.density==='compact'?'compact':'comfortable'};},
+ /* Ayarlar › Görünüm: dört uygulamada aynı renkler (renk.css) */
+ RENKLER:[['MissingBrick',[['system','Cihazla aynı'],['light','Açık'],['dark','Koyu']]],['Açık renkler',[['inci','İnci'],['buzul','Buzul'],['leylak','Leylak'],['kum','Kum']]],['Koyu renkler',[['aurora','Aurora'],['gece','Gece'],['nebula','Nebula'],['karbon','Karbon'],['gul','Gül kuvars'],['siyah','Gece yarısı']]]],
+ preferences(value){const saved=value&&typeof value==='object'&&!Array.isArray(value)?value:{};return{theme:this.RENKLER.flatMap(g=>g[1]).some(([k])=>k===saved.theme)?saved.theme:'system',density:saved.density==='compact'?'compact':'comfortable'};},
  normalize(value){return String(value??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i').trim();},
  filterProjects(items,query){const q=this.normalize(query);return items.filter(p=>!q||this.normalize([p.name,p.set_num,p.filename].join(' ')).includes(q));},
  filterParts(items,query,status='all'){const q=this.normalize(query);return items.map((part,index)=>({part,index})).filter(({part})=>(status==='all'||(part.status||'unknown')===status)&&(!q||this.normalize([part.id,part.name,part.color,part.source].join(' ')).includes(q))).sort((a,b)=>this.sayfaSirasi(a.part,b.part));},

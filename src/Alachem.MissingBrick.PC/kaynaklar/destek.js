@@ -8,29 +8,6 @@
  function open(name){title.textContent=name;content.replaceChildren();const menu=$('#moreMenu');menu.classList.add('hidden');$('#more').setAttribute('aria-expanded','false');if(!dialog.open)dialog.showModal();}
 
  $('#updateOpen').onclick=()=>window.MB_PC.guncellemeAc();
- // Yönetici: sunucuya imzalı bilgisayar paketi yükleme.
- $('#paketOpen').onclick=()=>{
-  open('Bilgisayar programı paketi');
-  const bilgi=make('p','','destek-status'),row=make('div','','destek-actions'),sec=button('Paket yükle (.tar)'),dosya=Object.assign(make('input'),{type:'file',accept:'.tar',hidden:true});
-  const oku=()=>call('/api/pc').then(p=>`Sunucudaki paket: ${p.surum} (${p.tarih})`).catch(()=>'Sunucuya bilgisayar programı yüklenmemiş.').then(t=>{bilgi.textContent=t;delete bilgi.dataset.tone;});
-  sec.onclick=()=>dosya.click();
-  dosya.onchange=async()=>{
-   const f=dosya.files[0];dosya.value='';if(!f)return;sec.disabled=true;bilgi.textContent='Yükleniyor ve imzası denetleniyor…';
-   try{const r=await call('/api/pc/paket',{method:'PUT',headers:{'Content-Type':'application/x-tar'},body:f});await oku();bilgi.textContent=`${r.version} yüklendi. Bilgisayarlar en geç bir saat içinde görür.`;bilgi.dataset.tone='ok';}
-   catch(e){bilgi.textContent=e.message;bilgi.dataset.tone='warn';}
-   sec.disabled=false;
-  };
-  row.append(sec,dosya);content.append(make('p','Yalnız imzası doğru ve yüklü olandan yeni paket alınır.','muted'),bilgi,row);oku();
-  const git=make('p','','destek-status'),gitRow=make('div','','destek-actions'),bak=button('GitHub’a şimdi bak');
-  const gitOku=async yaz=>{
-   const g=await call('/api/pc/depo',yaz?{method:'POST'}:{}).catch(e=>({hata:e.message}));
-   git.textContent=g.kapali?'GitHub’dan alma kapalı; paketi elle yükleyebilirsin.':g.suruyor?'GitHub’a bakılıyor…':g.hata||[g.son?'GitHub’dan otomatik alınıyor.':'GitHub’a henüz bakılmadı.',g.yeni?`Sunucunun yeni sürümü var: ${g.yeni}. Sunucu bilgisayarında yeni setup’ı aç (Pi: yeni paketle kur.sh); öncesinde yedek alınır.`:''].join(' ');
-   git.dataset.tone=g.hata||g.yeni?'warn':'';bak.hidden=!!g.kapali;
-   if(g.suruyor&&git.isConnected)setTimeout(()=>gitOku().then(oku),3000);
-  };
-  bak.onclick=()=>gitOku(true);gitRow.append(bak);content.append(git,gitRow);gitOku();
- };
-
  $('#reportOpen').onclick=async()=>{
   open('Geliştiriciye haber ver');
   content.append(make('p','Bildirim MissingBrick kayıtlarına yazılır; yönetici görür. İstersen metnini dosya olarak indirebilirsin. E-posta kendiliğinden gönderilmez.','muted'));

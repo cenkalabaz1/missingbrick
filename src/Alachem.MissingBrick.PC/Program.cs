@@ -126,16 +126,16 @@ static class Program
     static int? Oturum(PcAyar ayar, Gunluk gunluk, EventWaitHandle goster, EventWaitHandle adres, EventWaitHandle kapat)
     {
         var kurulu = string.Equals(Environment.ProcessPath, KurYerleri.Varsayilan().Exe, StringComparison.OrdinalIgnoreCase);
-        using var bag = new Baglanti(ayar); var yedek = new Yedek(ayar, bag, gunluk);
+        using var bag = new Baglanti(ayar);
         // Yalnız setup'la kurulan kopya kendini günceller
         var guncelle = new Guncelleyici(ayar, bag, gunluk, kurulu ? PcAyar.PaketAnahtari : "");
-        var iletici = new Iletici(ayar, bag, gunluk, () => { Yerli.AllowSetForegroundWindow(-1); adres.Set(); }, yedek, guncelle);
+        var iletici = new Iletici(ayar, bag, gunluk, () => { Yerli.AllowSetForegroundWindow(-1); adres.Set(); }, guncelle);
         try
         {
             Task.Run(iletici.AcAsync).GetAwaiter().GetResult();
             void Acildi() => gunluk.Yaz("açıldı " + Surum.Bu);
             CoreWebView2Environment.SetLoaderDllFolderPath(Kurulum.YukleyiciYeri(AppContext.BaseDirectory, ayar.Kok));
-            yedek.Basla(); guncelle.Basla();
+            guncelle.Basla();
             if (WebView2Var())
             {
                 using var p = new AnaPencere(ayar, gunluk, goster, adres, kapat, Acildi); Application.Run(p);
@@ -149,7 +149,7 @@ static class Program
             }
             return EdgeIle(ayar, gunluk, goster, adres, kapat, Acildi);
         }
-        finally { Task.Run(async () => { await iletici.DisposeAsync(); await guncelle.DisposeAsync(); await yedek.DisposeAsync(); }).GetAwaiter().GetResult(); }
+        finally { Task.Run(async () => { await iletici.DisposeAsync(); await guncelle.DisposeAsync(); }).GetAwaiter().GetResult(); }
     }
 
     /// <summary>WebView2 yoksa eski yol: Edge'in uygulama penceresi.</summary>

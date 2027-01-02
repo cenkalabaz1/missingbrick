@@ -126,7 +126,7 @@ public sealed class GuncelleTest : IAsyncLifetime
 
     [Fact] public async Task PencereUclari()
     {
-        _paket = Paket(); await using var g = Yap(); await using var i = new Iletici(Ayar, _bag, new Gunluk(_kok), null, null, g); await i.AcAsync(); using var c = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = new(Koken) };
+        _paket = Paket(); await using var g = Yap(); await using var i = new Iletici(Ayar, _bag, new Gunluk(_kok), null, g); await i.AcAsync(); using var c = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = new(Koken) };
         async Task<(int, JsonNode?)> Iste(HttpMethod m, string yol, string? koken = Koken) { using var q = new HttpRequestMessage(m, yol); if (koken is not null) q.Headers.Add("Origin", koken); q.Headers.Add("X-Alachem", "1"); using var r = await c.SendAsync(q); var s = await r.Content.ReadAsStringAsync(); return ((int)r.StatusCode, s.StartsWith('{') ? JsonNode.Parse(s) : null); }
         Assert.False((bool)(await Iste(HttpMethod.Get, "/pc/guncelleme")).Item2!["var"]!); Assert.Equal(409, (await Iste(HttpMethod.Post, "/pc/guncelleme/baslat")).Item1);
         await g.Bak(); var j = (await Iste(HttpMethod.Get, "/pc/guncelleme")).Item2!; Assert.Equal((true, Yeni, "2026-12-24", "hazir", 0), ((bool)j["var"]!, (string)j["surum"]!, (string)j["tarih"]!, (string)j["durum"]!, (int)j["yuzde"]!)); Assert.Equal("İki 🙂", (string)j["notlar"]![1]!);

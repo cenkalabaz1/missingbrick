@@ -1,9 +1,9 @@
-MissingBrick PC programı 1.0.14 (sunucu 1.0.2 ve yenisiyle çalışır)
+MissingBrick PC programı 1.0.15 (sunucu 1.0.2 ve yenisiyle çalışır)
 
 Bir MissingBrick sunucun olmalı.
 
 KURULUM
-1. MissingBrick-Kur-1.0.14.exe dosyasını aç, kur.
+1. MissingBrick-Kur-1.0.15.exe dosyasını aç, kur.
 2. Program Tailscale ağındaki missingbrick adlı sunucuyu kendisi bulur; bu bilgisayarda Tailscale açık olmalı. Bulamazsa adresi sorar.
 3. Program Files'a kurulur; Windows kurarken ve güncellerken yönetici izni ister.
 

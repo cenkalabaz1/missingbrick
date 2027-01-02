@@ -21,12 +21,12 @@ namespace MissingBrick.PC;
 /// Yeni yetki vermez: kimlik yine hesabın oturumudur.
 ///   GET  /pc/durum   {durum, ileti, bagli, hedef, surum, sunucuSurum}; durum kodları BagDurum'da
 ///   POST /pc/ayar    bu bilgisayarda adres penceresini açar (adres istekten alınmaz)
-///   /pc/yedek, /pc/guncelleme, /pc/kitapcik   YedekUclari.cs, GuncelleUclari.cs, Kitapcik.cs
+///   /pc/guncelleme, /pc/kitapcik   GuncelleUclari.cs, Kitapcik.cs
 /// Bağlantı hatasında uçlar 502 ve {error, kod} verir; kod BagDurum'dakidir. Okunan set verisi bu bilgisayardaki kopyadan gelir (Kopya.cs, X-Kopya: 1).
 /// </summary>
 sealed partial class Iletici : IAsyncDisposable
 {
-    readonly PcAyar _ayar; readonly Baglanti _bag; readonly Gunluk _gunluk; readonly Action? _ayarAc; readonly Yedek? _yedek; readonly Guncelleyici? _guncelle;
+    readonly PcAyar _ayar; readonly Baglanti _bag; readonly Gunluk _gunluk; readonly Action? _ayarAc; readonly Guncelleyici? _guncelle;
     readonly string _host, _koken; readonly WebApplication _app;
     readonly SemaphoreSlim _yoklama = new(1); BagDurum? _son; long _sonZaman;
 
@@ -37,7 +37,7 @@ sealed partial class Iletici : IAsyncDisposable
     [GeneratedRegex("""^/(api|pages)(/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)+\z""")] private static partial Regex YolDeseni();
     [GeneratedRegex("""^\?[\x21\x22\x24-\x7e]*\z""")] private static partial Regex SorguDeseni();
 
-    /// <summary>Yedek anahtarını veren ve yedeği indiren uçlar (YedekUclari.cs); pencereden hiç geçmez.</summary>
+    /// <summary>Yedek anahtarını veren ve yedeği indiren uçlar; pencereden hiç geçmez.</summary>
     [GeneratedRegex("""^/api/yedek/(anahtar|liste|indir)(/|\z)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)] private static partial Regex Kapali();
 
     static readonly string[] IstekBasliklari = ["Accept", "User-Agent", "X-Alachem", "Last-Event-ID"];
@@ -70,9 +70,9 @@ sealed partial class Iletici : IAsyncDisposable
         return d;
     }
 
-    public Iletici(PcAyar ayar, Baglanti bag, Gunluk gunluk, Action? ayarAc = null, Yedek? yedek = null, Guncelleyici? guncelle = null)
+    public Iletici(PcAyar ayar, Baglanti bag, Gunluk gunluk, Action? ayarAc = null, Guncelleyici? guncelle = null)
     {
-        (_ayar, _bag, _gunluk, _ayarAc, _yedek, _guncelle) = (ayar, bag, gunluk, ayarAc, yedek, guncelle); _host = "localhost:" + ayar.Kapi; _koken = "http://" + _host; _kopya = new(ayar.Kopya);
+        (_ayar, _bag, _gunluk, _ayarAc, _guncelle) = (ayar, bag, gunluk, ayarAc, guncelle); _host = "localhost:" + ayar.Kapi; _koken = "http://" + _host; _kopya = new(ayar.Kopya);
         var b = WebApplication.CreateEmptyBuilder(new());
         b.WebHost.UseKestrelCore().ConfigureKestrel(o =>
         {
@@ -147,7 +147,6 @@ sealed partial class Iletici : IAsyncDisposable
         if (yol == "/pc/ayar" && HttpMethods.IsPost(q.Method)) { _ayarAc?.Invoke(); await Json(c, 200, new() { ["tamam"] = _ayarAc is not null }); return; }
         if (yol == "/pc/guncelleme" || yol.StartsWith("/pc/guncelleme/", StringComparison.Ordinal)) { await GuncelleIsle(c, yol, oku); return; }
         if (yol == "/pc/kitapcik" || yol.StartsWith("/pc/kitapcik/", StringComparison.Ordinal)) { await KitapcikIsle(c, yol, oku); return; }
-        if (yol == "/pc/yedek" || yol.StartsWith("/pc/yedek/", StringComparison.Ordinal)) { await YedekIsle(c, yol, oku); return; }
         if (!YolDeseni().IsMatch(yol) || sorgu != "" && !SorguDeseni().IsMatch(sorgu) || Kapali().IsMatch(yol)) { await Hata(c, 404, "Bulunamadı"); return; }
         if (!Yontemler.Contains(q.Method)) { await Hata(c, 405, "İzin yok"); return; }
         var sinir = _bag.Sinir.Istek;

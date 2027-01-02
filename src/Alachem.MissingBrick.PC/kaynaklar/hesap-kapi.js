@@ -17,7 +17,7 @@
       try { const c = new XMLHttpRequest(); c.open('POST', '/api/hesap/cikis', false); c.setRequestHeader('Content-Type', 'application/json'); c.setRequestHeader('X-Alachem', '1'); c.send('{}'); } catch (_) { }
       location.replace('/giris.html'); return;
     }
-    window.mbHesap = d.me;
+    window.mbHesap = d.me; window.Kisisel.durum = d;
   } catch (_) { location.replace('/giris.html'); return; }
 
   const onceki = window.fetch.bind(window);
@@ -33,7 +33,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const ac = document.getElementById('hesapOpen'), cik = document.getElementById('hesapCikis');
-    if (ac) ac.onclick = () => { if (window.sayfaAc && matchMedia('(max-width: 999px)').matches) window.sayfaAc('ayarlar'); else location.href = '/hesap.html'; };
+    if (ac) ac.onclick = () => { window.sayfaAc('ayarlar'); window.ayarBolum('Hesap'); };
     if (cik) cik.onclick = async () => {
       if (!await window.MB_PC.cikisSor()) return;
       try { await fetch('/api/hesap/cikis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) { }
@@ -45,8 +45,8 @@
     if (av) av.textContent = ad.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toLocaleUpperCase('tr-TR')).join('') || '?';
     if (yaz) yaz.textContent = ad;
     if (ac) ac.title = ad + (me.admin ? ' · Yönetici' : '') + ' — Hesabım ve kişisel bilgiler';
+    for (const b of document.querySelectorAll('[data-yonetici]')) b.hidden = !me.admin;
     // Katalog kontrol/güncelleme yalnız yöneticiye açık (sunucu da denetler).
-    document.getElementById('paketOpen').hidden = !window.mbHesap.admin;
     if (!window.mbHesap.admin) for (const id of ['menuCheck', 'menuUpdate']) { const b = document.getElementById(id); if (b) b.hidden = true; }
   });
 })();

@@ -1,7 +1,10 @@
 {
- "surum": "1.0.14",
+ "surum": "1.0.15",
  "tarih": "2027-01-02",
  "notlar": [
-  "Güncelleme ekranı dört uygulamada aynı oldu: üstteki düğme yenilikleri açar, indirme ana sayfada görünür"
+  "On yeni renk: Ayarlar › Görünüm, bütün cihazlarında aynı",
+  "Hesap artık Ayarlar'ın içinde açılır, ayrı sayfaya gitmez",
+  "Sol üstteki başlık dört uygulamada aynı: simge, ad, sürüm ve ALACHEM",
+  "Yedek indirme, geri dönme ve paket yükleme kaldırıldı; sunucu yedeği Kontrol'de"
  ]
 }

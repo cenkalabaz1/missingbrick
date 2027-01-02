@@ -4,7 +4,7 @@
  const make=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
  const prefs=MissingBrickModel.preferences(saved);
  const system=matchMedia('(prefers-color-scheme:light)');
- function apply(){document.documentElement.dataset.theme=prefs.theme==='system'?(system.matches?'light':'dark'):prefs.theme;document.documentElement.dataset.density=prefs.density;gorunumCiz();}
+ function apply(){const k=prefs.theme==='system'?(system.matches?'light':'dark'):prefs.theme;document.documentElement.dataset.theme=['light','inci','buzul','leylak','kum'].includes(k)?'light':'dark';document.documentElement.dataset.renk=k;document.documentElement.dataset.density=prefs.density;gorunumCiz();}
  function storeLocal(){try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}}
  // Tercihler hesaba da yazılır (tema, yoğunluk, karşılama görüldü); başka cihazda girişte aynı görünüm gelir. Koleksiyon bundan ayrıdır.
  const setupKey='missingbrick.library.setup.v1';
@@ -60,13 +60,20 @@
  // Görünüm: seçince hemen uygulanır ve hesaba kaydedilir
  function gorunumCiz(){
    const kutu=$('#gorunumAyar');if(!kutu)return;
-   const satirlar=[['Tema','theme',[['system','Cihazla aynı'],['dark','Koyu'],['light','Açık']]],['Satır aralığı','density',[['comfortable','Ferah'],['compact','Sıkı']]]];
-   $('#gorunumDurum').textContent=satirlar.map(([,ozellik,s])=>s.find(x=>x[0]===prefs[ozellik])?.[1]).filter(Boolean).map((x,i)=>i?x.toLocaleLowerCase('tr'):x).join(', ');
+   const renkler=MissingBrickModel.RENKLER,satirlar=[['Satır aralığı','density',[['comfortable','Ferah'],['compact','Sıkı']]]];
+   $('#gorunumDurum').textContent=[['Tema','theme',renkler.flatMap(g=>g[1])],...satirlar].map(([,ozellik,s])=>s.find(x=>x[0]===prefs[ozellik])?.[1]).filter(Boolean).map((x,i)=>i?x.toLocaleLowerCase('tr'):x).join(', ');
    kutu.replaceChildren(...satirlar.map(([ad,ozellik,secenekler])=>{
      const satir=make('div',null,'ayar-satir'),grup=make('div',null,'ayar-secim');grup.setAttribute('role','group');grup.setAttribute('aria-label',ad);
      for(const[deger,yazi]of secenekler){const b=make('button',yazi);b.type='button';b.setAttribute('aria-pressed',String(prefs[ozellik]===deger));b.onclick=()=>{prefs[ozellik]=deger;apply();store();$('#gorunumAyar [aria-label="'+ad+'"] [aria-pressed="true"]').focus();};grup.append(b);}
      satir.append(make('span',ad),grup);return satir;
    }));
+   const tema=make('div',null,'renkler');
+   for(const[ad,liste]of renkler){
+     const grup=make('div',null,'renk-grup'),sira=make('div',null,'renk-sira');grup.setAttribute('role','group');grup.setAttribute('aria-label',ad);
+     for(const[k,yazi]of liste){const b=make('button',null,'renk-kart'),ornek=make('span',null,'renk-ornek');b.type='button';b.setAttribute('aria-pressed',String(prefs.theme===k));ornek.dataset.renk=k==='system'?(system.matches?'light':'dark'):k;b.append(ornek,make('span',yazi));b.onclick=()=>{prefs.theme=k;apply();store();$('#gorunumAyar .renk-kart[aria-pressed="true"]').focus();};sira.append(b);}
+     grup.append(make('span',ad),sira);tema.append(grup);
+   }
+   kutu.prepend(tema);
    const dil=make('div',null,'ayar-satir');dil.append(make('span','Dil'),Dil.dugme());kutu.append(dil);
  }
  gorunumCiz();

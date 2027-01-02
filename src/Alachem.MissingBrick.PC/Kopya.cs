@@ -109,7 +109,7 @@ sealed partial class Iletici
             catch (OperationCanceledException) { }
         });
     }
-    void Geldi() { if (Interlocked.Exchange(ref _kopuk, null) is not null) { EsitleSonra(0); _yedek?.Bagli(); } }
+    void Geldi() { if (Interlocked.Exchange(ref _kopuk, null) is not null) { EsitleSonra(0); } }
 
     /// <summary>Sunucudan gelen okuma yanıtı kopyaya yazılır. Oturum yanıtı kopyanın kimin olduğunu belirler.</summary>
     void Gelen200(string yol, string sorgu, string tur, ReadOnlySpan<byte> govde, string oturum)

@@ -7,18 +7,10 @@
 .pc-dugmeler { display: flex; gap: 10px; margin-top: 8px; }
 .pc-ekran button { padding: 7px 14px; border: 1px solid #475467; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .pc-ekran button.primary { border-color: #ffc41f; background: #ffc41f; color: #191300; font-weight: 600; }
-.pc-yedek-govde, .pc-yedek form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.pc-yedek-govde p, .pc-yedek h3 { margin: 0; }
-.pc-yedek form label { display: flex; flex-direction: column; gap: 4px; width: min(280px, 100%); }
-.pc-yedek-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; padding-bottom: 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.pc-yedek-satir span { flex: 1; min-width: 0; color: var(--muted); }
-.pc-yedek-eski { color: var(--orange); }
-.pc-yedek-hata { margin: 0; color: var(--red); }
-.pc-yedek-hata:empty { display: none; }
 /* TR | EN: girişte sağ üstte, Ayarlar › Görünüm'de satırda */
 .dil { display: flex; flex: none; width: fit-content; overflow: hidden; border-radius: 99px; background: var(--raised, var(--border)); }
 .dil button { min-width: 44px; height: auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted, var(--text-3)); font-size: 13px; font-weight: 600; }
-.dil button[aria-pressed="true"] { background: var(--accent, var(--brand-solid)); color: #191300; }
+.dil button[aria-pressed="true"] { background: var(--accent, var(--brand-solid)); color: var(--ink, #191300); }
 .ust .dil { overflow: visible; } .ust .dil button { position: relative; min-width: 36px; min-height: 30px; border-radius: 99px; } .ust .dil button::after { content: ""; position: absolute; inset: -7px 0; }
 @media (max-width: 699px) { .ust .dil { display: none; } }
 .ac-auth { position: relative; } .ac-auth > .dil { position: absolute; top: 12px; right: 12px; z-index: 2; }
