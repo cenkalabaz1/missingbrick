@@ -43,25 +43,6 @@ sealed partial class Iletici
         await Json(c, 200, _yedek.Durum());
     }
 
-    int _aciliyor;
-    /// <summary>Yönetici giriş yaptı: yedek, az önce yazdığı parolayla kendiliğinden açılır. Kural sunucudakidir (yönetici ve parola); yetkisi yoksa ya da bir şey ters giderse sessizce kalır.</summary>
-    async Task KendiAc(byte[] giris, string oturum)
-    {
-        if (Interlocked.Exchange(ref _aciliyor, 1) == 1) return;
-        try
-        {
-            if ((JsonNode.Parse(giris) as JsonObject)?["password"] is not JsonValue v || !v.TryGetValue<string>(out var parola)) return;
-            using var sure = CancellationTokenSource.CreateLinkedTokenSource(_app.Lifetime.ApplicationStopping); sure.CancelAfter(_bag.Sinir.Hareketsiz);
-            var (kod, j) = await SunucuyaSor(HttpMethod.Get, "/api/hesap/durum", null, oturum, sure.Token);
-            if (kod != 200 || (j?["me"] as JsonObject)?["admin"] is not JsonValue a || !a.TryGetValue<bool>(out var yonetici) || !yonetici || !_yedek!.KendiAcilir) return;
-            (kod, j) = await SunucuyaSor(HttpMethod.Post, "/api/yedek/anahtar", new() { ["parola"] = parola, ["cihaz"] = Environment.MachineName }, oturum, sure.Token);
-            if (kod != 200 || j?["anahtar"] is not JsonValue x || !x.TryGetValue<string>(out var anahtar) || j["no"] is not JsonValue n || !n.TryGetValue<long>(out var no)) return;
-            _yedek.Ac(anahtar, no); _ = _yedek.SimdiAl();
-        }
-        catch (Exception e) { _gunluk.Yaz("yedek kendiliğinden açılmadı " + e.GetType().Name); }
-        finally { _aciliyor = 0; }
-    }
-
     /// <summary>Oturumla sunucuya sorar; Kod 0: sunucu programı kapalı.</summary>
     async Task<(int Kod, JsonObject? J)> SunucuyaSor(HttpMethod yontem, string yol, JsonObject? govde, string? oturum, CancellationToken iptal)
     {

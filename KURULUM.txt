@@ -1,9 +1,9 @@
-MissingBrick PC programı 1.0.11 (sunucu 1.0.2 ve yenisiyle çalışır)
+MissingBrick PC programı 1.0.12 (sunucu 1.0.2 ve yenisiyle çalışır)
 
 Bir MissingBrick sunucun olmalı.
 
 KURULUM
-1. MissingBrick-Kur-1.0.11.exe dosyasını aç, kur.
+1. MissingBrick-Kur-1.0.12.exe dosyasını aç, kur.
 2. Program Tailscale ağındaki missingbrick adlı sunucuyu kendisi bulur; bu bilgisayarda Tailscale açık olmalı. Bulamazsa adresi sorar.
 3. Program Files'a kurulur; Windows kurarken ve güncellerken yönetici izni ister.
 
@@ -12,7 +12,7 @@ GÜNCELLEME
   İmzası doğru olmayan ya da eski sürüm paket kabul edilmez.
 
 KALDIRMA
-  Windows Ayarlar > Uygulamalar. Bu bilgisayardaki veriler ve inen yedekler, işaretlemezsen durur.
+  Windows Ayarlar > Uygulamalar. Tek kutu var: "Bu bilgisayardaki verilerimi de sil". İşaretlemezsen verilerin durur.
 
 Setup'lar Windows yayımcı imzası taşımaz; Windows "tanınmayan yayımcı" uyarısı gösterebilir.
 İnen dosyanın bozulmadığını SHA256SUMS.txt ile denetleyebilirsin.

@@ -179,8 +179,8 @@ sealed class Kurulum(KurYerleri yer, int kapi)
 
     /// <summary>Uygulamanın veri klasörüne yazdıkları. Klasörde başka dosya varsa klasörle birlikte kalır.</summary>
     static readonly string[] Yazdiklari = ["pencere", "uygulama", "guncelleme", "yukleyici", "ayar.json", "ayar.json.yeni", "gunluk.log", "gunluk.log.eski", "yedek.json", "yedek.json.yeni", "pencere.json", "pencere.json.yeni", "kopya", "kitapcik", "lego-profil"];
-    /// <summary>Programı, kısayolları ve kaydı siler. veriDe: bu bilgisayardaki ayar, oturum, proje kopyası ve kitapçıklar de silinir; yedekDe: sunucudan inen yedekler de. Sunucudakilere dokunulmaz.</summary>
-    public void Kaldir(bool veriDe, bool yedekDe = false)
+    /// <summary>Programı, kısayolları ve kaydı siler. veriDe: bu bilgisayardaki ayar, oturum, proje kopyası ve kitapçıklar, bir de sunucudan inmiş yedekler silinir. Sunucudakilere dokunulmaz.</summary>
+    public void Kaldir(bool veriDe)
     {
         try
         {
@@ -190,7 +190,7 @@ sealed class Kurulum(KurYerleri yer, int kapi)
             foreach (var y in new[] { yer.Baslat, yer.Masaustu }.SelectMany(k => Kisayollar(k, exe)).ToList()) File.Delete(y);
             Registry.CurrentUser.DeleteSubKeyTree(yer.Kayit, false);
             if (veriDe) Dosyalar.VeriSil(Path.GetDirectoryName(yer.Veri)!, yer.Veri, a => Yazdiklari.Contains(a, StringComparer.OrdinalIgnoreCase));
-            if (yedekDe) Dosyalar.VeriSil(Path.GetDirectoryName(yer.Yedekler)!, yer.Yedekler, a => a.StartsWith("missingbrick-", StringComparison.Ordinal) && a.Contains(".tar.age", StringComparison.Ordinal));
+            if (veriDe) Dosyalar.VeriSil(Path.GetDirectoryName(yer.Yedekler)!, yer.Yedekler, a => a.StartsWith("missingbrick-", StringComparison.Ordinal) && a.Contains(".tar.age", StringComparison.Ordinal));
         }
         catch (AdimHatasi e) { throw new KurHatasi(e.Message); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new KurHatasi("Tam kaldırılamadı: " + e.Message + "\nMissingBrick'in kapalı olduğunu denetleyip yeniden dene."); }

@@ -50,7 +50,7 @@
         ['Giriş denemeleri', 'Aynı', '1 gün.'],
         ['Şifre yenileme istekleri (kodun kendisi yazılmaz)', 'Aynı', '30 gün.'],
         ['Denetim kaydı ve yasal metin onayı', 'Aynı', '2 yıl; hesabınızı silerseniz hemen.'],
-        ['Veritabanı yedekleri', 'Sunucu diski, erişimi kısıtlı yedek klasörü', 'Sunucuda en çok 3 ay. Yöneticinin bilgisayarına inen kopya şifrelidir; son 30 yedek durur, eskisi kendiliğinden silinir. Hesabınızı silseniz de veriniz yedeklerde bu süre kadar kalabilir.'],
+        ['Veritabanı yedekleri', 'Sunucu diski, erişimi kısıtlı yedek klasörü', 'Sunucuda en çok 3 ay. Yöneticinin bilgisayarına kendiliğinden inmez; yönetici açarsa inen kopya şifrelidir, son 30 yedek durur, eskisi silinir. Hesabınızı silseniz de veriniz yedeklerde bu süre kadar kalabilir.'],
       ],
       depolama: P.masaustu
         ? [[`${e(P.kod)}_oturum`, 'Oturum anahtarı; bilgisayarınızda Windows DPAPI ile şifreli', 'Giriş yaptığınızı tanımak', '30 gün; çıkışta silinir']]
@@ -74,7 +74,7 @@
         '<b>Hesaptaki çalışma alanı tercihleri:</b> tema, satır yoğunluğu ve tanıtım adımlarının görüldüğü; başka cihazda giriş yaptığınızda aynı görünüm uygulanır.',
         '<b>Destek verisi:</b> hata bildirimlerinde yazdıklarınız.',
       ],
-      yerel: 'Talimat PDF\'lerinin kendisi ve sayfa görüntüleri veritabanına yazılmaz; MissingBrick sunucusunun diskinde saklanır. Bilgisayar programı, bağlantı koptuğunda gösterebilmek için setlerinizin ve açtığınız sayfaların kopyasını (en çok 1 GB) o bilgisayarda tutar; çıkış yapınca ya da hesabınızı silince bu kopya silinir.',
+      yerel: 'Talimat PDF\'lerinin kendisi ve sayfa görüntüleri veritabanına yazılmaz; MissingBrick sunucusunun diskinde saklanır. Asıl kayıt sunucudadır; sunucuya ulaşılınca bilgisayardaki kopya ona göre güncellenir. Bilgisayar programı, bağlantı koptuğunda gösterebilmek için setlerinizin ve açtığınız sayfaların kopyasını (en çok 1 GB) o bilgisayarda tutar; çıkış yapınca ya da hesabınızı silince bu kopya silinir.',
       amaclar: ['koleksiyon, parça listesi ve eksik parça takibinin sunulması', 'çalışma alanı tercihlerinizin hesabınıza kaydedilmesi ve başka cihazda geri getirilmesi', 'hata bildirimlerinin değerlendirilmesi'],
       envanter: [
         ['Koleksiyon kayıtları (proje, set, parça listesi, işaretler)', 'ALACHEM sunucusu, MissingBrick veritabanı', 'Siz projeyi ya da hesabınızı silene kadar.'],

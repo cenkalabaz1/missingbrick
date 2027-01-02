@@ -9,10 +9,10 @@ namespace MissingBrick.PC;
 
 /// <summary>
 /// Pi'deki şifreli gece yedeğini bu bilgisayara indirir. Yalnız uygulama açıkken çalışır: açılınca, bağlantı geri gelince (Bagli, en sık 5 dakikada bir) ve saatte bir bakar.
-/// Yönetici bu programdan giriş yapınca kendiliğinden açılır (YedekUclari.KendiAc); bir kez kapatıldıysa yalnız elle açılır.
+/// Kapalı gelir, yönetici ayarlardan elle açar: asıl veri sunucuda, kişinin kopyası programdadır. Eski sürümün kendiliğinden açtığı yedek bir kez kapanır.
 /// Dosyayı açmaz, açamaz. &lt;ad&gt;.yarim'a indirir, kesilirse kaldığı yerden sürdürür; boy ve SHA-256 tutunca adını verir.
 /// Ayar: yedek.json. Cihaz anahtarı Windows DPAPI ile (bu Windows kullanıcısı) ve sunucu adresine bağlı şifrelenir; günlüğe, arayüze, başka adrese gitmez.
-/// Yedekler ayar klasörünün yanındaki "...-Yedek" klasöründedir: uygulama kaldırılınca silinmez.
+/// Yedekler ayar klasörünün yanındaki "...-Yedek" klasöründedir: uygulama kaldırılınca yalnız "verilerimi de sil" seçilirse silinir.
 /// </summary>
 sealed partial class Yedek : IAsyncDisposable
 {
@@ -31,8 +31,8 @@ sealed partial class Yedek : IAsyncDisposable
     {
         public string Hedef { get; init; } = ""; public string Anahtar { get; init; } = ""; public long No { get; init; }
         public DateTimeOffset? SonYedek { get; init; } public DateTimeOffset? SonBakis { get; init; } public DateTimeOffset? Acilis { get; init; } public string? Hata { get; init; }
-        /// <summary>Kapatma kararı; yalnız elle açınca kalkar. Eski sürümün yedek.json'ında yoktur (null).</summary>
-        public bool? Kapatildi { get; init; }
+        /// <summary>Kişi ayarlardan açtı. Yoksa eski sürüm kendiliğinden açmıştır.</summary>
+        public bool Elle { get; init; }
     }
 
     readonly PcAyar _ayar; readonly Baglanti _bag; readonly Gunluk _gunluk; readonly string _yol, _hedef;
@@ -52,13 +52,11 @@ sealed partial class Yedek : IAsyncDisposable
         Kayit? k = null;
         try { k = JsonSerializer.Deserialize<Kayit>(File.ReadAllBytes(_yol)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
         // Başka sunucunun kaydı kullanılmaz: anahtar yalnız alındığı adrese gider
-        var kapali = k is not null && (k.Kapatildi ?? (k.Anahtar == "" && k.Acilis is not null));
-        _k = k is not null && k.Hedef == _hedef ? k with { Kapatildi = kapali } : new() { Hedef = _hedef, Kapatildi = kapali };
+        _k = k is not null && k.Hedef == _hedef ? k : new() { Hedef = _hedef };
+        if (Acik && !_k.Elle) Kapat();
     }
 
     public bool Acik => _k.Anahtar != "";
-    /// <summary>Hiç kapatılmadıysa yöneticinin girişinde kendiliğinden açılabilir.</summary>
-    public bool KendiAcilir => !Acik && _k.Kapatildi != true;
     public long No => _k.No;
     byte[] Baglam => Encoding.UTF8.GetBytes("MissingBrick yedek\n" + _hedef);
 
@@ -96,11 +94,11 @@ sealed partial class Yedek : IAsyncDisposable
     {
         if (!AnahtarDeseni().IsMatch(anahtar)) throw new InvalidDataException("Sunucu geçerli anahtar vermedi.");
         var s = ProtectedData.Protect(Encoding.ASCII.GetBytes(anahtar), Baglam, DataProtectionScope.CurrentUser);
-        if (!Yaz(k => k with { Hedef = _hedef, Anahtar = Convert.ToBase64String(s), No = no, Acilis = DateTimeOffset.Now, SonBakis = null, Hata = null, Kapatildi = false })) { _k = _k with { Anahtar = "", No = 0 }; throw new IOException("yedek.json"); }
+        if (!Yaz(k => k with { Hedef = _hedef, Anahtar = Convert.ToBase64String(s), No = no, Acilis = DateTimeOffset.Now, SonBakis = null, Hata = null, Elle = true })) { _k = _k with { Anahtar = "", No = 0 }; throw new IOException("yedek.json"); }
         _gunluk.Yaz("yedek açıldı");
     }
     /// <summary>Anahtarı bu bilgisayardan siler; inmiş yedeklere dokunmaz.</summary>
-    public void Kapat(string? hata = null) { Yaz(k => k with { Anahtar = "", No = 0, Hata = hata, Kapatildi = true }); _gunluk.Yaz("yedek kapandı"); }
+    public void Kapat(string? hata = null) { Yaz(k => k with { Anahtar = "", No = 0, Hata = hata }); _gunluk.Yaz("yedek kapandı"); }
     string Anahtar()
     {
         try { return Encoding.ASCII.GetString(ProtectedData.Unprotect(Convert.FromBase64String(_k.Anahtar), Baglam, DataProtectionScope.CurrentUser)); }

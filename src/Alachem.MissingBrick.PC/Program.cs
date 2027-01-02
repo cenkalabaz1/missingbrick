@@ -1,7 +1,7 @@
 // MissingBrick PC uygulaması ve setup'ı (aynı exe).
 //   Alachem.MissingBrick.PC.exe             uygulamayı açar; pencere kapanınca çıkar
 //   Alachem.MissingBrick.PC.exe --adres     sunucu adresi penceresi
-//   Alachem.MissingBrick.PC.exe --kaldir [--sessiz] [--veriyi-sil] [--yedekleri-sil]     --sessiz tek başına veri silmez
+//   Alachem.MissingBrick.PC.exe --kaldir [--sessiz] [--veriyi-sil]     --sessiz tek başına veri silmez
 //   MissingBrick-Kur-<sürüm>.exe            kurar ya da günceller; --kur ile de açılır. Sessiz: --kur --sessiz [--hedef https://ad.ağ.ts.net] [--masaustu-yok]
 //                                       --kur --sessiz --guncelle: açık uygulamayı kapatır, kurar, yeniden açar (Guncelle.cs başlatır); adres ve kısayol tercihi durur
 //   --check                             sürümü yazar
@@ -31,7 +31,7 @@ static class Program
         var kapi = PcAyar.VarsayilanKapi; var gunluk = new Gunluk(PcAyar.VarsayilanKok);
         try
         {
-            if (arg.Contains("--kaldir")) return Kaldir(new(KurYerleri.Varsayilan(), kapi), arg.Contains("--veriyi-sil"), arg.Contains("--yedekleri-sil"));
+            if (arg.Contains("--kaldir")) return Kaldir(new(KurYerleri.Varsayilan(), kapi), arg.Contains("--veriyi-sil"));
             if (arg.Contains("--guncelle")) return KurGuncelle(new(KurYerleri.Varsayilan(), kapi));
             if (arg.Contains("--kur") || !string.Equals(Path.GetFileName(Environment.ProcessPath), KurYerleri.ExeAdi, StringComparison.OrdinalIgnoreCase)) return Kur(arg, kapi);
             return Uygulama(kapi, gunluk, arg.Contains("--adres"));
@@ -73,12 +73,12 @@ static class Program
         return kod;
     }
 
-    static int Kaldir(Kurulum k, bool veriDe, bool yedekDe)
+    static int Kaldir(Kurulum k, bool veriDe)
     {
         if (!KurYerleri.Deneme) Yetki.NormalKullanici();
-        if (_sessiz) { k.Kaldir(veriDe, yedekDe); return 0; }
-        var yer = KurYerleri.Varsayilan(); Kutu veri = Kutu.Veri(yer.Veri, "ayarın, oturumun, proje kopyan, inen kitapçıklar ve henüz gönderilmemiş değişiklikler"), yedek = Kutu.Yedek(yer.Yedekler);
-        using var p = new KaldirPenceresi("MissingBrick", Simge.Al(), [veri, yedek], () => { k.Kaldir(veri.Secili, yedek.Secili); return ""; }); Application.Run(p);
+        if (_sessiz) { k.Kaldir(veriDe); return 0; }
+        var yer = KurYerleri.Varsayilan(); var veri = Kutu.Veri("ayarın, oturumun, proje kopyan, inen kitapçıklar, sunucudan inmiş yedekler ve henüz gönderilmemiş değişiklikler", "Projelerin sunucudaki hesabında durur; yeniden kurup giriş yapınca geri gelir.", yer.Veri, yer.Yedekler);
+        using var p = new KaldirPenceresi("MissingBrick", Simge.Al(), [veri], () => { k.Kaldir(veri.Secili); return ""; }); Application.Run(p);
         return p.Bitti ? 0 : 1;
     }
 

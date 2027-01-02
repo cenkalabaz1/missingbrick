@@ -153,15 +153,15 @@ public sealed class KurulumTest : IDisposable
         Yap(Y()).Kaldir(false); var secilen = Path.Combine(_kok, "D", "MissingBrick"); Yap(ilk with { Program = secilen }).Kur(_setup, null, false); Assert.Equal((secilen, null), (Y().Program, Y().Tasinacak));
     }
 
-    [Fact] public void Kaldir_VeriVeYedekAyri_KomsuVeBaglantiDurur()
+    [Fact] public void Kaldir_VeriSecilinceInenYedekDeGider_KomsuVeBaglantiDurur()
     {
         _k.Kur(_setup, A, false); var komsu = Path.Combine(_kok, "Veri2", "pencere"); Directory.CreateDirectory(komsu); File.WriteAllText(Path.Combine(komsu, "benim"), "x");
         var yedek = Path.Combine(_yer.Yedekler, "missingbrick-20270101-030000.tar.age"); Directory.CreateDirectory(_yer.Yedekler); File.WriteAllText(yedek, "y"); File.WriteAllText(Path.Combine(_yer.Yedekler, "benim.txt"), "x");
         Baglanti(Path.Combine(_yer.Veri, "pencere"), komsu);   // içerideki bağlantının kendisi silinir, gösterdiği durur
         _k.Kaldir(false); Assert.True(File.Exists(Path.Combine(_yer.Veri, "ayar.json"))); Assert.True(File.Exists(yedek)); Assert.False(Directory.Exists(_yer.Program));
         _k.Kur(_setup, null, false); Assert.Equal(A, PcAyar.Oku(_yer.Veri, 1).Hedef);   // yeniden kurunca kaldığı yerden
-        _k.Kaldir(true); Assert.False(Directory.Exists(_yer.Veri)); Assert.True(File.Exists(yedek)); Assert.True(File.Exists(Path.Combine(komsu, "benim")));
-        _k.Kaldir(false, true); Assert.False(File.Exists(yedek)); Assert.True(File.Exists(Path.Combine(_yer.Yedekler, "benim.txt")));
+        _k.Kaldir(true); Assert.False(Directory.Exists(_yer.Veri)); Assert.False(File.Exists(yedek)); Assert.True(File.Exists(Path.Combine(komsu, "benim")));
+        Assert.True(File.Exists(Path.Combine(_yer.Yedekler, "benim.txt")));
         // Veri klasörünün kendisi bağlantıysa silinmez
         File.WriteAllText(Path.Combine(_kok, "Veri2", "ayar.json"), "x"); Baglanti(_yer.Veri, Path.Combine(_kok, "Veri2")); Assert.Contains("bağlantı", Assert.Throws<Kurulum.KurHatasi>(() => _k.Kaldir(true)).Message); Assert.True(File.Exists(Path.Combine(_kok, "Veri2", "ayar.json"))); Directory.Delete(_yer.Veri);
     }

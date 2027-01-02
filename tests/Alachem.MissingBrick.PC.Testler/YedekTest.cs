@@ -140,7 +140,7 @@ public sealed class YedekTest : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Yonetici_girince_yedek_kendiliginden_acilir_kapatilan_bir_daha_acilmaz()
+    public async Task Giris_yedegi_acmaz_eski_surumun_actigi_kapanir_elle_acilan_kalir()
     {
         _pi[Ad(1)] = [1, 2, 3]; var y = Yeni(); var i = new Iletici(Ayar(), _bag, new Gunluk(Kok), null, y); await i.AcAsync(); int Anahtarlar() => _sunucu.Istekler.Count(x => x.Hedef == "/api/yedek/anahtar");
         using var c = new HttpClient(new SocketsHttpHandler { UseProxy = false, UseCookies = false }) { BaseAddress = new(Koken) };
@@ -148,24 +148,13 @@ public sealed class YedekTest : IAsyncLifetime
         async Task Gir(int kod = 200) { Assert.Equal((kod, _girisYaniti), await Gonder("/api/hesap/giris", """{"username":"ada","password":"gizli-parola","remember":true}""")); Assert.Equal("""{"username":"ada","password":"gizli-parola","remember":true}""", _giris); await Task.Delay(400); }
         try
         {
-            // Yetkisi olmayan: anahtar istenmez, hata yazılmaz
-            _yonetici = false; await Gir(); Assert.False(y.Acik); Assert.Equal(0, Anahtarlar()); Assert.Null((string?)y.Durum()["hata"]); Assert.False(File.Exists(Path.Combine(Kok, "yedek.json")));
-            // Yanlış parola: hiçbir şey olmaz
-            _yonetici = true; _girisKodu = 400; await Gir(400); Assert.Equal(0, Anahtarlar()); _girisKodu = 200;
-            // Sunucu anahtar vermezse (eski sunucu, yetki) giriş yine olur, hata görünmez
-            _once = x => { if (x.Request.Path != "/api/yedek/anahtar") return false; x.Response.StatusCode = 403; return true; }; await Gir(); Assert.False(y.Acik); Assert.Null((string?)y.Durum()["hata"]); _once = null;
-            await Gir(); for (var n = 0; n < 60 && !(Directory.Exists(Klasor) && Dosyalar().Length == 1); n++) await Task.Delay(50); Assert.True(y.Acik); Assert.Equal([Ad(1)], Dosyalar());
-            var a = _sunucu.Istekler.Last(x => x.Hedef == "/api/yedek/anahtar"); Assert.Equal("__Host-missingbrick_oturum=yeni1; missingbrick_oturum=yeni1", a.Baslik["Cookie"]); Assert.Equal("https://localhost:24977", a.Baslik["Origin"]); Assert.Contains("gizli-parola", _anahtarGovde);
-            var once = Anahtarlar(); await Gir(); Assert.Equal(once, Anahtarlar());   // açıkken yeniden anahtar alınmaz
-            Assert.Equal(200, (await Gonder("/pc/yedek/kapat", "{}")).Item1); await Gir(); Assert.False(y.Acik); Assert.Equal(once, Anahtarlar());
+            _yonetici = true; await Gir(); Assert.False(y.Acik); Assert.Equal(0, Anahtarlar()); Assert.False(Directory.Exists(Klasor));
             Assert.DoesNotContain("gizli-parola", string.Concat(Directory.GetFiles(Kok).Select(File.ReadAllText)));
         }
         finally { await i.DisposeAsync(); await y.DisposeAsync(); }
-        // Karar dosyada kalır: program yeniden açılınca da, adres değişince de, eski sürümün dosyasında da
-        await using (var z = Yeni()) Assert.False(z.KendiAcilir); await using (var z = Yeni(Ayar("https://baska.ornek.ts.net"))) Assert.False(z.KendiAcilir);
-        var yol = Path.Combine(Kok, "yedek.json"); var j = JsonNode.Parse(File.ReadAllText(yol))!.AsObject(); Assert.True((bool)j["Kapatildi"]!); j.Remove("Kapatildi"); File.WriteAllText(yol, j.ToJsonString());
-        await using (var z = Yeni()) { Assert.False(z.KendiAcilir); z.Ac(Anahtar, 7); Assert.True(z.Acik); } await using (var z = Yeni()) Assert.True(z.Acik);
-        File.Delete(yol); await using (var z = Yeni()) Assert.True(z.KendiAcilir);
+        await using (var z = Yeni()) { z.Ac(Anahtar, 7); Assert.True(z.Acik); } await using (var z = Yeni()) Assert.True(z.Acik);
+        var yol = Path.Combine(Kok, "yedek.json"); var j = JsonNode.Parse(File.ReadAllText(yol))!.AsObject(); j.Remove("Elle"); File.WriteAllText(yol, j.ToJsonString());
+        await using (var z = Yeni()) Assert.False(z.Acik); Assert.Equal("", (string?)JsonNode.Parse(File.ReadAllText(yol))!["Anahtar"]);
     }
 
     [Fact]
